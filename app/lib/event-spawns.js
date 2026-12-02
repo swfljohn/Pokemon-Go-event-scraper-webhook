@@ -54,7 +54,7 @@ const OFFICIAL_REGIONAL_FETCH_CONCURRENCY = 4;
 const RESEARCH_DISCOVERY_BATCH_SIZE = 3;
 // Bump this when parser output changes so an older sparse detail snapshot
 // cannot mask the richer article fields after deployment.
-const EVENT_DETAIL_CACHE_SCHEMA_VERSION = 4; // 4: pokemonGroups (2026-11-13)
+const EVENT_DETAIL_CACHE_SCHEMA_VERSION = 8; // 4: pokemonGroups; 6: background marks + dated-range groups; 7: "Can be Shiny" alt marker; 8: background lists, research groups (2026-12-02)
 const EVENT_DETAIL_MAX_BYTES = 2_500_000;
 const EVENT_DETAIL_SNAPSHOT_PREFIX = "event:detail:";
 const EVENT_RESEARCH_TASK_SOURCE_SCHEMA_VERSION = 1;
@@ -1422,12 +1422,22 @@ const DETAIL_SECTION_TITLES = Object.freeze({
 // Pokémon kept in the groups the article publishes them in (2026-11-13: the daily graphic should show what is
 // spawning the way the source lays it out): habitat hours, Mighty Pokémon by day, incense, egg distances, raid tiers
 // and day-by-day bosses. Sub-headings inside each section are read from h3-h6 and short heading-like paragraphs.
-const GROUP_SECTIONS = new Set(["spawns", "eggs", "raids", "max-battles", "incense", "features", "shiny"]);
+const GROUP_SECTIONS = new Set(["spawns", "eggs", "raids", "max-battles", "incense", "features", "shiny", "research"]);
 const MONTH_INDEX = { january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
 export function pokemonGroupDay(title) {
   const match = /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})\b/i
     .exec(String(title || "").trim());
   return match ? `${String(MONTH_INDEX[match[1].toLowerCase()] + 1).padStart(2, "0")}-${match[2].padStart(2, "0")}` : "";
+}
+// "December 4 at 10:00 a.m. to December 7 at 8:00 p.m. local time", "December 4 to 7": a dated window, not a heading
+// for every day (2026-12-02). Returns { from, to } as MM-DD.
+const MONTH_RE = "(january|february|march|april|may|june|july|august|september|october|november|december)";
+export function pokemonGroupRange(title) {
+  const text = String(title || "").trim();
+  const match = new RegExp(`^(?:from\\s+)?(?:\\w+day,?\\s*)?${MONTH_RE}\\s+(\\d{1,2})\\b.*?\\b(?:to|until|through|–|-)\\s*(?:\\w+day,?\\s*)?(?:${MONTH_RE}\\s+)?(\\d{1,2})\\b`, "i").exec(text);
+  if (!match) return null;
+  const mmdd = (month, day) => `${String(MONTH_INDEX[month.toLowerCase()] + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return { from: mmdd(match[1], match[2]), to: mmdd(match[3] || match[1], match[4]) };
 }
 function detailPokemonGroups(blocks) {
   const groups = [];
@@ -1439,21 +1449,32 @@ function detailPokemonGroups(blocks) {
     for (const match of source.matchAll(/<(h[3-6])\b[^>]*>([\s\S]*?)<\/\1>|<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
       const text = cleanText(htmlText(match[2] ?? match[3]), 120);
       if (!text || /\bCP\b|\bIV\b|%/.test(text)) continue; // "100% IV CP" stat lines are not headings
+      // "encounters with the following Pokémon that have a Special Background": the list after it carries backgrounds
+      // (2026-12-02, Duolingo research). Any other paragraph ends that.
+      if (!match[1]) events.push({ index: match.index, kind: "note", background: /\b(?:special|location) backgrounds?\b/i.test(htmlText(match[3])) && !/\bno (?:special |location )?background/i.test(htmlText(match[3])) });
       const day = pokemonGroupDay(text);
-      if (!match[1] && !day && (text.length > 48 || /[.!?:]$/.test(text) || !/^[A-Z0-9]/.test(text))) continue;
-      events.push({ index: match.index, kind: "marker", text, day, level: match[1] ? Number(match[1][1]) - 2 : 2 });
+      const range = day ? null : pokemonGroupRange(text);
+      if (!match[1] && !day && !range && (text.length > 48 || /[.!?:]$/.test(text) || !/^[A-Z0-9]/.test(text))) continue;
+      events.push({ index: match.index, kind: "marker", text, day, range, level: match[1] ? Number(match[1][1]) - 2 : 2 });
     }
     for (const row of tagsWithClass(source, "li", "pkmn-list-item")) events.push({ index: row.index, kind: "pokemon", row });
     events.sort((a, b) => a.index - b.index);
     const stack = []; // [{ level, text }] non-day headings
     let day = null; // { level, value, text }
     let current = null;
+    let noteBackground = false;
     for (const item of events) {
+      if (item.kind === "note") {
+        if (item.background !== noteBackground) current = null; // a background list is its own group
+        noteBackground = item.background;
+        continue;
+      }
       if (item.kind === "marker") {
-        if (item.day) {
+        noteBackground = false;
+        if (item.day || item.range) {
           // A day heading at the same depth as the current heading is its sibling: it replaces that heading.
           while (stack.length && stack.at(-1).level >= item.level) stack.pop();
-          day = { level: item.level, value: item.day, text: item.text };
+          day = { level: item.level, value: item.day, range: item.range, text: item.text };
         } else {
           while (stack.length && stack.at(-1).level >= item.level) stack.pop();
           if (day && day.level >= item.level) day = null;
@@ -1467,17 +1488,19 @@ function detailPokemonGroups(blocks) {
       if (!name) continue;
       const imageTag = item.row.html.match(/<div\b[^>]*class=["'][^"']*\bpkmn-list-img\b[^"']*["'][^>]*>[\s\S]*?<img\b[^>]*>/i)?.[0] || "";
       if (!current) {
-        current = { section: sectionId, title: stack.at(-1)?.text || cleanText(block.title, 100), parent: stack.length > 1 ? stack.at(-2).text : "", day: day?.value || "", dayLabel: day?.text || "", pokemon: [] };
+        current = { section: sectionId, title: stack.at(-1)?.text || cleanText(block.title, 100), parent: stack.length > 1 ? stack.at(-2).text : "", day: day?.value || "", ...(day?.range ? { from: day.range.from, to: day.range.to } : {}), dayLabel: day?.text || "", pokemon: [] };
         groups.push(current);
       }
       if (current.pokemon.some(row => row.name.toLocaleLowerCase() === name.toLocaleLowerCase())) continue;
-      current.pokemon.push({ name, imageUrl: safeEventImage(htmlAttribute(imageTag, "src")), shiny: /class=["'][^"']*\bshiny-icon\b/i.test(item.row.html) });
+      current.pokemon.push({ name, imageUrl: safeEventImage(htmlAttribute(imageTag, "src")), shiny: /class=["'][^"']*\bshiny-icon\b|(?:alt|title)=["']Can be Shiny/i.test(item.row.html),
+        // Special / location background marker on the list item (icon class or its alt/title text).
+        background: noteBackground || /class=["'][^"']*\b(?:special|location)-background(?:-icon)?\b|(?:alt|title)=["'][^"']*\b(?:special|location) background/i.test(item.row.html) });
     }
   }
   // Same heading split by markup (e.g. two lists under one title): merge.
   const merged = [];
   for (const group of groups) {
-    const same = merged.find(row => row.section === group.section && row.title === group.title && row.parent === group.parent && row.day === group.day);
+    const same = merged.find(row => row.section === group.section && row.title === group.title && row.parent === group.parent && row.day === group.day && row.from === group.from && row.to === group.to);
     if (same) for (const row of group.pokemon) { if (!same.pokemon.some(item => item.name === row.name)) same.pokemon.push(row); }
     else merged.push(group);
   }
@@ -1794,7 +1817,8 @@ function eventResearchFallback(event) {
 function genericSummary(event) {
   const summary = cleanText(event?.summary, 800);
   const genericValues = new Set(["event", "raid hour", "research", "max monday", "community day", "pokemon go event", "see the event details, bonuses, and schedule below."]);
-  return !summary || summary.length < 20 || genericValues.has(summary.toLocaleLowerCase());
+  // The calendar's own stand-in line counts as generic, so a real source description replaces it (2026-12-02).
+  return !summary || summary.length < 20 || genericValues.has(summary.toLocaleLowerCase()) || placeholderDetailItem(summary);
 }
 
 function placeholderDetailItem(value) {
@@ -2287,8 +2311,12 @@ export async function enrichCalendarEventDetail(event, { force = false, now = Da
   const reviewedOverrides = featuredEventDetails(base.id)?.eventOverrides;
   // A reviewed official overlay can supersede scraped detail prose when the
   // latter publishes a conflicting deadline. Still merge safe images/targets.
-  const sections = uniqueSections(baseDetails.sections || [],
-    featuredEventDetails(base.id)?.authoritativeSections ? [] : parsedDetails.sections || []);
+  const parsedSections = featuredEventDetails(base.id)?.authoritativeSections ? [] : parsedDetails.sections || [];
+  // Drop stand-in items ("... is listed on the SWFLJOHN event calendar ...") once the source page has real sections.
+  const baseSections = (baseDetails.sections || []).map(section => parsedSections.length && Array.isArray(section?.items)
+    ? { ...section, items: section.items.filter(item => !placeholderDetailItem(item)) } : section)
+    .filter(section => !Array.isArray(section?.items) || section.items.length);
+  const sections = uniqueSections(baseSections, parsedSections);
   const hasPublishedDetails = Boolean(
     uniqueTextRows(base.bonuses || [], parsedDetails.bonuses || []).length ||
     uniqueNamedRows(baseDetails.spawns || [], parsedDetails.spawns || []).length ||

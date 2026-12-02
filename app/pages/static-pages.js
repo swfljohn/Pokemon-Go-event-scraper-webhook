@@ -78,7 +78,8 @@ export const SIGNUP_PAGE = shell("Pokémon GO event alerts for your Discord", `
 <h1>Pokémon GO event alerts for your Discord server</h1>
 <p class="muted">Sign in with Discord, paste a webhook for one of your server's channels, and pick what to get: a daily post with
 the day's events, raids and Max Battles (as a graphic plus copyable text), a week-ahead post, season and GO Pass updates, and
-alerts for local events.</p>
+alerts for local events. Posts mark shiny and special-background Pokémon, flag new Pokémon releases, list research encounters
+and stamp rallies with backgrounds, and a post sent in the afternoon or evening covers the next day.</p>
 <div id="status" class="status" hidden></div>
 <div id="signin" class="panel" hidden>
   <p>Sign in so we can tie the webhook to you. We only ask Discord for your username (the <code>identify</code> scope).</p>

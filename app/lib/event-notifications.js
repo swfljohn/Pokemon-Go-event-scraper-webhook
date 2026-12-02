@@ -2125,7 +2125,8 @@ async function deliverDigest(kind, plans, now, progress = {}) {
           // manual “send now” must always produce a complete fresh digest,
           // even if the same window was already delivered automatically.
           if (progress.automatic && progress.completedBatches?.[target.id]?.[index]) continue;
-          const roleId = target.roleMentionKinds?.includes(kind) ? target.roleId : "";
+          // One ping per post (2026-12-02): the role goes on the first message only, not on the graphic and the text.
+          const roleId = index === 0 && target.roleMentionKinds?.includes(kind) ? target.roleId : "";
           const sent = await sendEventDigestWebhook(messages[index], target.url, {
             roleId,
             username: target.botName

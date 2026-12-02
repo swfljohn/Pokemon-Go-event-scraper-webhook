@@ -56,7 +56,11 @@ export function eventFacts(event) {
   return {
     spawns: list(details.spawns).length ? details.spawns : reviewed.spawns,
     shinies: unique([...names(details.shinies), ...names(parent.shinies), ...names(reviewed.shinies)]),
-    debuts: names(reviewed.debutPokemon),
+    // Pokémon published as able to come with a special or location background (2026-12-02).
+    backgrounds: unique([event, details, parent, reviewed].flatMap(source => ["backgroundPokemon", "wildBackgroundPokemon", "raidBackgroundPokemon", "backgroundSpecies", "backgroundEligibleSpecies"]
+      .flatMap(key => names(source?.[key])))),
+    specialBackground: event?.specialBackground === true || details.specialBackground === true || details.backgroundEligible === true,
+    debuts: unique([...names(details.debutPokemon), ...names(parent.debutPokemon), ...names(reviewed.debutPokemon)]),
     raids: list(raidBosses).map(row => ({ name: clean(row?.name), tier: row?.tier || raidTier || null })).filter(row => row.name),
     maxBattles: names(details.maxBattleBosses),
     spotlight: details.spotlight,
@@ -69,8 +73,10 @@ export function eventFacts(event) {
   };
 }
 
-function shinyMark(name, shinies) {
-  return shinies.some(value => value.toLocaleLowerCase() === name.toLocaleLowerCase()) ? `${name} (shiny)` : name;
+function shinyMark(name, shinies, backgrounds = []) {
+  const has = rows => rows.some(value => value.toLocaleLowerCase() === name.toLocaleLowerCase() ||
+    value.toLocaleLowerCase() === name.replace(/^(?:Shadow|Mega|Dynamax|Gigantamax)\s+/i, "").toLocaleLowerCase());
+  return `${name}${has(shinies) ? " (shiny)" : ""}${has(backgrounds) ? " (background)" : ""}`;
 }
 
 // The post links to the event's own page on the site (2026-10-29), never to the source feed.
@@ -91,15 +97,15 @@ export function eventAnnouncementText(event, { includeLink = true, siteUrl } = {
 
   if (f.spotlight?.name) {
     lines.push(...sectionLines("Spotlight", [
-      `${shinyMark(clean(f.spotlight.name), f.shinies)}${f.spotlight.bonus ? ` · ${clean(f.spotlight.bonus)}` : ""}`
+      `${shinyMark(clean(f.spotlight.name), f.shinies, f.backgrounds)}${f.spotlight.bonus ? ` · ${clean(f.spotlight.bonus)}` : ""}`
     ]));
   } else {
-    lines.push(...sectionLines("Wild", names(f.spawns).map(name => shinyMark(name, f.shinies))));
+    lines.push(...sectionLines("Wild", names(f.spawns).map(name => shinyMark(name, f.shinies, f.backgrounds))));
   }
   const tiers = new Map();
   for (const raid of f.raids) {
     const key = raid.tier ? `Tier ${raid.tier}` : "Raids";
-    tiers.set(key, [...(tiers.get(key) || []), shinyMark(raid.name, f.shinies)]);
+    tiers.set(key, [...(tiers.get(key) || []), shinyMark(raid.name, f.shinies, f.backgrounds)]);
   }
   for (const [tier, bosses] of tiers) lines.push(...sectionLines(tier === "Raids" ? "Raids" : `${tier} Raids`, unique(bosses)));
   lines.push(...sectionLines("Max Battles", f.maxBattles.map(name => `Dynamax ${name.replace(/^Dynamax\s+/i, "")}`)));
@@ -108,6 +114,7 @@ export function eventAnnouncementText(event, { includeLink = true, siteUrl } = {
   const extraShinies = f.shinies.filter(name => !shownShinies.has(name.toLocaleLowerCase()));
   if (extraShinies.length) lines.push(...sectionLines("Shiny", extraShinies));
   if (f.debuts.length) lines.push(...sectionLines("Debuts", f.debuts));
+  if (f.specialBackground && !f.backgrounds.length) lines.push(...sectionLines("Backgrounds", ["Special backgrounds possible; see the event page"]));
   if (!f.spotlight?.bonus) lines.push(...sectionLines("Bonuses", f.bonuses));
   if (f.notes.length) lines.push(...sectionLines("Notes", f.notes));
   if (f.research.length) {
