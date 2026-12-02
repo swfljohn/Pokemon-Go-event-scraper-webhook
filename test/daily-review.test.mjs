@@ -50,7 +50,7 @@ test("GO Pass shows only on its first day; wild spawns carry shiny marks", () =>
   assert.deepEqual(review.launch.highlights, ["Free Kyogre encounter, which can be Shiny"]);
   assert.deepEqual(review.live[0].wild.map(row => [row.name, row.shiny]), [["Duskull", false], ["Zubat wearing a top hat", true]]);
   const text = dailyReviewText(review);
-  assert.match(text, /^\*\*Pokémon GO · Friday, October 30\*\*\n\n\*\*Halloween 2026 Part I\*\*/);
+  assert.match(text, /^\*\*Pokémon GO · Friday, October 30\*\*\n\n\*\*\[Halloween 2026 Part I\]\(<https:\/\/[^/]+\/events\?event=hw1>\)\*\*/);
   assert.match(text, /\*\*New GO Pass: GO Pass: November\*\*/);
   assert.match(text, /Wild: `355` Duskull, `41:3362` Zubat wearing a top hat \(shiny\)/);
 });
@@ -189,7 +189,7 @@ test("evening posts cover the next day: Friday's daily is Saturday's", async () 
   assert.deepEqual(review.live.map(row => row.name), ["Chandelure Super Mega Raid Day", "Halloween 2026 Part I"]);
   assert.equal(review.live[0].status, "starts 2 PM local");
   const text = dailyReviewText(review);
-  assert.match(text, /^\*\*Pokémon GO · Saturday, October 31\*\*\n\n\*\*Chandelure Super Mega Raid Day\*\*/);
+  assert.match(text, /^\*\*Pokémon GO · Saturday, October 31\*\*\n\n\*\*\[Chandelure Super Mega Raid Day\]\(<https:\/\/[^/]+\/events\?event=rd>\)\*\*/);
   assert.doesNotMatch(text, /\btoday\b|\btomorrow\b/i, "no relative day words in a post read the next day");
   const run = { id: "run", scope: "venue", eventType: "local-event", name: "Pokémon RUN 30 — Dream Mall", start: "2026-10-31T00:00:00.000", end: "2026-11-01T23:59:59.000",
     localTime: true, timeZone: "Asia/Taipei", location: "Dream Mall, Kaohsiung, Taiwan", coordinates: "22.59500, 120.30694" };
@@ -261,7 +261,7 @@ test("open stamp rallies with backgrounds get their own section", () => {
   ];
   const review = buildDailyReview(list, { now: Date.parse("2026-12-02T13:00:00Z") });
   assert.deepEqual(review.rallies.map(row => [row.name, row.pokemon.map(item => [item.name, item.background, item.caption])]), [["Mexico City GO Stamp Rally", [["Hawlucha", true, "Mexico City"]]]]);
-  assert.match(dailyReviewText(review), /\*\*Stamp rallies with backgrounds\*\*\nMexico City · `701` Hawlucha\nStops and coordinates: <https:\/\/[^/]+\/events#backgroundStampRallies>/);
+  assert.match(dailyReviewText(review), /\*\*Stamp rallies with backgrounds\*\*\n\[Mexico City\]\(<https:\/\/[^/]+\/events\?event=mx>\) · `701` Hawlucha\nStops and coordinates: <https:\/\/[^/]+\/events#backgroundStampRallies>/);
 });
 
 test("Field Research encounters show as their own group", () => {
@@ -286,7 +286,7 @@ test("first releases get a New in Pokémon GO alert on their release day", () =>
   const review = buildDailyReview([tp, shiny], { now: Date.parse("2026-12-01T12:00:00Z") });
   assert.deepEqual(review.debuts.map(row => [row.name, row.debut, row.shinyDebut]), [["Pyukumuku", true, true], ["Applin", false, true]]);
   const text = dailyReviewText(review);
-  assert.match(text, /\*\*New in Pokémon GO\*\*\n`771` Pyukumuku · first release, Shiny too · Tropical Paradise\n`840` Applin · Shiny for the first time · Applin Community Day/);
+  assert.match(text, /\*\*New in Pokémon GO\*\*\n`771` Pyukumuku · first release, Shiny too · \[Tropical Paradise\]\(<[^>]+event=tp>\)\n`840` Applin · Shiny for the first time · \[Applin Community Day\]\(<[^>]+event=cd>\)/);
   assert.equal(buildDailyReview([tp], { now: Date.parse("2026-12-03T12:00:00Z") }).debuts.length, 0, "only on the release day");
 });
 
@@ -298,4 +298,25 @@ test("same-label groups merge into one line; ticketed events say so", () => {
   assert.match(text, /Wild: `79` Slowpoke, `187` Hoppip/);
   assert.equal((text.match(/Wild:/g) || []).length, 1);
   assert.match(text, /Ticket required/);
+});
+
+test("event names link to their page; an event on its final day says so", () => {
+  const list = [
+    { id: "tp", scope: "global", eventType: "event", name: "Tropical Paradise", start: "2026-12-01T10:00:00.000", end: "2026-12-07T20:00:00.000", localTime: true,
+      details: { pokemonGroups: [{ section: "spawns", title: "Spawns", pokemon: [{ name: "Slowpoke" }] }] } },
+    { id: "sh", scope: "global", eventType: "spotlight-hour", name: "Starly Spotlight Hour", start: "2026-12-07T18:00:00.000", end: "2026-12-07T19:00:00.000", localTime: true, details: { spotlight: { name: "Starly" } } }
+  ];
+  const review = buildDailyReview(list, { now: Date.parse("2026-12-07T13:00:00Z") });
+  const tp = review.live.find(row => row.name === "Tropical Paradise");
+  assert.equal(tp.lastDay, true);
+  assert.equal(tp.status, "last day, ends 8 PM local");
+  assert.equal(review.live.find(row => row.name === "Starly Spotlight Hour").lastDay, false, "a same-day event is not a last day");
+  const text = dailyReviewText(review);
+  // Spotlight Hour is listed first, so the heads-up under the date names Tropical Paradise further down.
+  assert.match(text, /^\*\*Pokémon GO · Monday, December 7\*\*\n\n\*\*Last day:\*\* \[Tropical Paradise\]\(<https:\/\/[^/]+\/events\?event=tp>\) \(ends 8 PM local\)\n/);
+  // Alone, its own first line already says "last day", so no repeat.
+  assert.doesNotMatch(dailyReviewText(buildDailyReview([list[0]], { now: Date.parse("2026-12-07T13:00:00Z") })), /\*\*Last day:\*\*/);
+  assert.match(text, /\*\*\[Tropical Paradise\]\(<https:\/\/[^/]+\/events\?event=tp>\)\*\* · last day, ends 8 PM local/);
+  assert.match(dailyReviewHtml(review), /class="when last">Last day, ends 8 PM local</);
+  assert.equal(buildDailyReview(list, { now: Date.parse("2026-12-06T13:00:00Z") }).live.find(row => row.name === "Tropical Paradise").lastDay, false);
 });

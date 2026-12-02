@@ -2112,6 +2112,59 @@ async function cachedLeekDuckDetail(event, { force = false, now = Date.now(),
   return promise;
 }
 
+// Step rewards arrive as every label, then every picture's alt or file name: "Lucario", "2026 XP", "×2026",
+// "pokemon icon 448 00", "xp", "Stardust". Pair them back up into "Lucario", "2,026 XP", "Stardust ×2,026"
+// (2026-12-02); runs on cached details too, so old scrapes read cleanly without a re-fetch.
+const REWARD_FILE_NAME = /^(?:pokemon[ _]icon|pm\d|pokemon_icon|icon[ _])|\bicon\s*\d|^\d+(?:[ _]\d+)+$/i;
+const REWARD_ITEMS = /^(?:stardust|xp|pok[eé][ -]?ball|great ball|ultra ball|master ball|rare candy(?: xl)?|candy(?: xl)?|mega energy|(?:golden |silver |nanab |pinap |razz )?(?:razz|pinap|nanab)? ?berry|incense|(?:\w+ )?lure module|star piece|lucky egg|premium battle pass|remote raid pass|raid pass|max revive|max potion|hyper potion|revive|potion|elite (?:fast|charged) tm|(?:fast|charged) tm|max particles|sinnoh stone|unova stone|metal coat|dragon scale|up-grade|king's rock|sun stone)$/i;
+const rewardItemName = value => /^pok[eé][ -]?ball$/i.test(value) ? "Poké Ball" : /^xp$/i.test(value) ? "XP" : value.replace(/\b[a-z]/g, ch => ch.toUpperCase());
+const rewardNumber = value => String(value).replace(/\d{4,}/g, digits => Number(digits).toLocaleString("en-US"));
+const rewardAmount = value => /^[×x]\s?[\d,]+$/i.test(value) || /^[\d,]+$/.test(value);
+const amountValue = value => rewardNumber(value.replace(/^[×x]\s?/i, "").replace(/,/g, ""));
+export function cleanStepRewards(values) {
+  const items = [...new Set((Array.isArray(values) ? values : []).map(value => cleanText(value?.text || value, 1_000)).filter(Boolean))];
+  if (!items.length) return [];
+  const half = items.length / 2;
+  const pictureLike = value => REWARD_FILE_NAME.test(value) || REWARD_ITEMS.test(value) || /^[a-z][a-z ]*$/.test(value);
+  // Paired list: N labels then N pictures in the same order.
+  if (Number.isInteger(half) && !items.slice(0, half).some(value => REWARD_FILE_NAME.test(value)) &&
+      (items.slice(0, half).some(rewardAmount) || items.slice(half).some(pictureLike))) {
+    return [...new Set(items.slice(0, half).map((label, index) => {
+      const picture = items[half + index];
+      if (!rewardAmount(label)) return rewardNumber(label);
+      return REWARD_FILE_NAME.test(picture) ? label : `${rewardItemName(picture)} ×${amountValue(label)}`;
+    }))];
+  }
+  // Anything else: drop file-name leftovers, join a bare amount to the next item name, drop icon words a label repeats.
+  const used = new Set(items.flatMap((value, index) => /^[a-z ]+$/.test(value) &&
+    items.some(other => other !== value && other.toLocaleLowerCase().includes(value)) ? [index] : []));
+  const out = [];
+  items.forEach((value, index) => {
+    if (used.has(index) || REWARD_FILE_NAME.test(value)) return;
+    if (rewardAmount(value)) {
+      const itemIndex = items.findIndex((other, at) => at > index && !used.has(at) && REWARD_ITEMS.test(other));
+      if (itemIndex >= 0) { used.add(itemIndex); out.push(`${rewardItemName(items[itemIndex])} ×${amountValue(value)}`); return; }
+    }
+    out.push(rewardNumber(value));
+  });
+  return [...new Set(out)];
+}
+
+// Source sections without the author box ("Leek Duck" / "Hey, I'm LeekDuck…") and without bare Pokémon-name lines
+// that only repeat the picture grids on the same page (2026-12-02). Sections left empty are dropped.
+const SOURCE_BIO = /^(?:leek duck|hey,? i['’]m leekduck\b.*)$/i;
+export function cleanSourceSections(sections, pokemonNames = []) {
+  const names = new Set((Array.isArray(pokemonNames) ? pokemonNames : []).map(value => cleanText(value, 120).toLocaleLowerCase()).filter(Boolean));
+  return (Array.isArray(sections) ? sections : []).map(section => {
+    if (!Array.isArray(section?.items)) return section;
+    const items = section.items.filter(item => {
+      const text = cleanText(item, 2_000);
+      return text && !SOURCE_BIO.test(text) && !names.has(text.toLocaleLowerCase());
+    });
+    return { ...section, items };
+  }).filter(section => !Array.isArray(section?.items) || section.items.length);
+}
+
 function mergeResearchGroups(...groups) {
   const rows = new Map();
   for (const group of groups.flat()) {
@@ -2130,7 +2183,7 @@ function mergeResearchGroups(...groups) {
     }
     target.rewards = uniqueTextRows(target.rewards, group?.rewards || []);
   }
-  return [...rows.values()];
+  return [...rows.values()].map(row => ({ ...row, rewards: cleanStepRewards(row.rewards) }));
 }
 
 function mergeResearchMethod(baseDetails, intelligence) {
@@ -2316,7 +2369,9 @@ export async function enrichCalendarEventDetail(event, { force = false, now = Da
   const baseSections = (baseDetails.sections || []).map(section => parsedSections.length && Array.isArray(section?.items)
     ? { ...section, items: section.items.filter(item => !placeholderDetailItem(item)) } : section)
     .filter(section => !Array.isArray(section?.items) || section.items.length);
-  const sections = uniqueSections(baseSections, parsedSections);
+  // The source's author box is never event information; drop it here. Repeated Pokémon-name lines stay in the data
+  // (search, ratings and the posts read them) and are only left out where the page already shows them as pictures.
+  const sections = cleanSourceSections(uniqueSections(baseSections, parsedSections));
   const hasPublishedDetails = Boolean(
     uniqueTextRows(base.bonuses || [], parsedDetails.bonuses || []).length ||
     uniqueNamedRows(baseDetails.spawns || [], parsedDetails.spawns || []).length ||
@@ -2534,9 +2589,7 @@ function calendarEventResearch(value) {
       text: cleanText(task?.text, 180),
       reward: cleanText(task?.reward?.text || task?.reward, 1_000)
     })).filter(task => task.text),
-    rewards: (Array.isArray(step?.rewards) ? step.rewards : []).slice(0, 100)
-      .map(reward => cleanText(reward?.text || reward, 1_000))
-      .filter(Boolean)
+    rewards: cleanStepRewards((Array.isArray(step?.rewards) ? step.rewards : []).slice(0, 100))
   })).filter(step => step.tasks.length || step.rewards.length);
 }
 

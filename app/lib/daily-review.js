@@ -155,6 +155,8 @@ export function pokemonCode(name) {
   const form = rawForm === Number(POKEMON_DEFAULT_FORM_IDS[dex]) ? 0 : rawForm; // the species' normal form is just its dex
   return costume ? `${dex}:${form}:${costume}` : form ? `${dex}:${form}` : String(dex);
 }
+// Event names in the post text open their page on this site; the <> keeps Discord from adding a link preview.
+const linked = (name, url) => url ? `[${String(name).replace(/[[\]]/g, ch => (ch === "[" ? "(" : ")"))}](<${url}>)` : name;
 const pokemonLine = row => `${row.code ? `\`${row.code}\` ` : ""}${row.name}${row.shiny ? " (shiny)" : ""}${row.background ? " (background)" : ""}`;
 // Easy scan on a phone (2026-12-02): one line per group, "Wild: `79` Slowpoke (shiny), `90` Shellder".
 // A group where every Pokémon can be shiny says so once instead of after each name.
@@ -228,7 +230,10 @@ export function buildDailyReview(calendarEvents, { now = Date.now(), timeZone = 
   const url = row => `${base}/events?event=${encodeURIComponent(row.event.calendarAliasOf || row.event.id || "")}`;
   // Global events run on each player's own clock: say so next to the time (2026-11-13).
   const localMark = row => row.event.localTime ? " local" : "";
+  // An event that began on an earlier day and ends on the review day is on its last day (2026-12-02).
+  const lastDay = row => row.start < todayStart && row.end >= todayStart && row.end < tomorrowStart;
   const status = row => row.start > nowWall ? `starts ${timeText(row.start)}${localMark(row)}`
+    : lastDay(row) ? `last day, ends ${timeText(row.end)}${localMark(row)}`
     : row.end < tomorrowStart + 3 * 24 * HOUR ? `ends ${whenText(row.end, todayStart, relative)}${localMark(row)}` : `until ${dayText(row.end)}`;
 
   // New GO Pass or new season: banner on its first day only.
@@ -257,7 +262,7 @@ export function buildDailyReview(calendarEvents, { now = Date.now(), timeZone = 
       const shinies = shinySet(facts);
       const wild = facts.spotlight?.name ? [facts.spotlight.name] : (Array.isArray(facts.spawns) ? facts.spawns : []).map(spawn => typeof spawn === "string" ? spawn : spawn?.name);
       return {
-        name: name(row), type: typeLabel(row.event), url: url(row), image: eventBanner(row.event, wild), status: status(row),
+        name: name(row), type: typeLabel(row.event), url: url(row), image: eventBanner(row.event, wild), status: status(row), lastDay: lastDay(row),
         // Wild, eggs and Max Battles as the source groups them; raids go to the Raids panel.
         groups: [...dayGroups(row.event, reviewDay, shinies).filter(group => ["spawns", "eggs", "max-battles", "incense", "research"].includes(group.section))
             .map(group => group.section === "research" ? { ...group, label: "Research" } : group)
@@ -395,8 +400,13 @@ export function dailyReviewText(review) {
   const lines = [`**Pokémon GO · ${review.dateLabel}**`, ""];
   if (review.debuts?.length) {
     lines.push("**New in Pokémon GO**");
-    for (const row of review.debuts) lines.push(`${row.code ? `\`${row.code}\` ` : ""}${row.name} · ${row.debut ? `first release${row.shinyDebut ? ", Shiny too" : ""}` : "Shiny for the first time"} · ${row.eventName}`);
+    for (const row of review.debuts) lines.push(`${row.code ? `\`${row.code}\` ` : ""}${row.name} · ${row.debut ? `first release${row.shinyDebut ? ", Shiny too" : ""}` : "Shiny for the first time"} · ${linked(row.eventName, row.url)}`);
     lines.push("");
+  }
+  // The first event's own line already says "last day", so the heads-up names only the ones further down.
+  const lastDayRows = (review.live || []).slice(1).filter(row => row.lastDay);
+  if (lastDayRows.length) {
+    lines.push(`**Last day:** ${lastDayRows.map(row => `${linked(row.name, row.url)} (${row.status.replace(/^last day, /, "")})`).join(", ")}`, "");
   }
   let raidsDone = false;
   const raidLines = () => {
@@ -408,7 +418,7 @@ export function dailyReviewText(review) {
   };
   const liveLines = rows => {
     for (const row of rows) {
-      lines.push(`**${row.name}** · ${row.status}`);
+      lines.push(`**${linked(row.name, row.url)}** · ${row.status}`);
       for (const hour of row.hours || []) lines.push(hour);
       if (row.groups?.length) for (const group of row.groups) lines.push(pokemonList(`${group.label}${/hour|mighty/i.test(group.label) && group.note ? ` (${group.note})` : ""}`, group.list));
       else {
@@ -438,7 +448,7 @@ export function dailyReviewText(review) {
   }
   if (review.next.length) {
     lines.push(`**${review.nextLabel || "Tomorrow"}**`);
-    for (const row of review.next) lines.push(`- **${row.name}** · ${row.starts}${row.highlight ? ` · ${row.highlight}` : ""}`);
+    for (const row of review.next) lines.push(`- **${linked(row.name, row.url)}** · ${row.starts}${row.highlight ? ` · ${row.highlight}` : ""}`);
     lines.push("");
   }
   if (review.live.length > 1) {
@@ -449,7 +459,7 @@ export function dailyReviewText(review) {
     lines.push("**Stamp rallies with backgrounds**");
     for (const row of review.rallies) {
       const mons = row.pokemon.map(item => `${item.code ? `\`${item.code}\` ` : ""}${item.name}`).join(", ");
-      lines.push(`${row.pokemon[0]?.caption || row.name}${mons ? ` · ${mons}` : ""}`);
+      lines.push(`${linked(row.pokemon[0]?.caption || row.name, row.url)}${mons ? ` · ${mons}` : ""}`);
     }
     lines.push(`Stops and coordinates: <${review.siteUrl}/events#backgroundStampRallies>`);
     lines.push("");
@@ -466,7 +476,7 @@ function spriteHtml(row) {
   return `<figure class="mon"><div class="art">${art}${row.shiny ? `<i class="star"></i>` : ""}${row.background ? `<i class="bg"></i>` : ""}</div><figcaption>${escapeHtml(row.caption || row.name)}</figcaption></figure>`;
 }
 // "starts ..." is a filled gold pill (something to plan for); "ends ..." / "until ..." is an outlined one.
-const whenPill = text => text ? `<span class="when${/^starts|^\w{3} \w{3} \d/i.test(text) ? " soon" : ""}">${escapeHtml(text)}</span>` : "";
+const whenPill = text => text ? `<span class="when${/^last day/i.test(text) ? " last" : /^starts|^\w{3} \w{3} \d/i.test(text) ? " soon" : ""}">${escapeHtml(/^last day/i.test(text) ? text.replace(/^last day/i, "Last day") : text)}</span>` : "";
 const bonusList = bonuses => bonuses?.length ? `<ul class="bonus">${bonuses.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
 const REVIEW_CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
@@ -489,8 +499,10 @@ h3{font-size:32px;font-weight:700;line-height:1.14;letter-spacing:-.015em}
 .lead .banner{position:relative;height:230px;background:#241638}
 .lead .banner img{width:100%;height:100%;object-fit:cover;display:block}
 .lead .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,7,23,.05) 30%,rgba(26,16,41,.86) 78%,#1a1029)}
+.when.last{color:#ff9a6b;box-shadow:inset 0 0 0 2px rgba(255,138,92,.85)}
 .lead .banner .when{position:absolute;top:22px;right:22px;z-index:1;font-size:24px;padding:12px 18px;box-shadow:0 6px 22px rgba(0,0,0,.45)}
 .lead .banner .when:not(.soon){background:#1b1030;box-shadow:inset 0 0 0 2px #ffd23f,0 6px 22px rgba(0,0,0,.45)}
+.lead .banner .when.last{background:#ff8a5c;color:#1b1030;box-shadow:0 6px 22px rgba(0,0,0,.45)}
 .lead .banner h3{position:absolute;left:28px;right:28px;bottom:14px;z-index:1;font-size:50px;font-weight:800;letter-spacing:-.025em;line-height:1.05;text-shadow:0 2px 18px rgba(0,0,0,.6)}
 .lead .banner.hero{background:radial-gradient(420px 260px at 72% 40%,rgba(155,92,255,.55),transparent 70%),#241638}
 .lead .banner.hero img{position:absolute;right:60px;top:10px;width:210px;height:210px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
@@ -659,7 +671,7 @@ export function localReviewText(review) {
   if (!review) return "";
   const lines = [`**Local events only · ${review.dayLabel || "live now"}**`, ""];
   for (const row of review.events) {
-    lines.push(`**${row.name}** · ${Number.isFinite(row.endsUnix) ? `until <t:${row.endsUnix}:f> (<t:${row.endsUnix}:R>)` : row.ends}`);
+    lines.push(`**${linked(row.name, row.url)}** · ${Number.isFinite(row.endsUnix) ? `until <t:${row.endsUnix}:f> (<t:${row.endsUnix}:R>)` : row.ends}`);
     if (row.where) lines.push(row.where);
     for (const point of row.coordinates) lines.push(`\`${point.value}\`${row.coordinates.length > 1 && point.label ? ` ${point.label}` : ""}`);
     if (!row.coordinates.length) lines.push("Coordinates not published");
@@ -746,7 +758,7 @@ export function eventListReviewText(review) {
   if (!review?.events?.length) return "";
   const lines = [`**${review.title} · ${review.dateLabel}**`, ""];
   for (const row of review.events) {
-    lines.push(`**${row.name}**${row.when ? ` · ${row.when}` : ""}`);
+    lines.push(`**${linked(row.name, row.url)}**${row.when ? ` · ${row.when}` : ""}`);
     if (row.where) lines.push(row.where);
     if (row.debuts?.length) lines.push(`New in Pokémon GO: ${row.debuts.map(item => `${item.code ? `\`${item.code}\` ` : ""}${item.name}${item.debut ? "" : " (Shiny)"}`).join(", ")}`);
     if (row.list.length) lines.push(pokemonList("", row.list));

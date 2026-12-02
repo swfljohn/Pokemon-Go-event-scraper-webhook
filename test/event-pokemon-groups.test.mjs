@@ -46,3 +46,12 @@ test("lists introduced as having a Special Background are marked; 'Can be Shiny'
     .flatMap(group => group.pokemon.map(row => [group.section, row.name, row.shiny, row.background]));
   assert.deepEqual(flat, [["research", "Pikachu", true, true], ["spawns", "Ralts", false, false]]);
 });
+
+// 2026-12-02: step rewards pair labels with their pictures; the source's author box is dropped from text sections.
+test("step rewards read cleanly and the author box is dropped", async () => {
+  const { cleanStepRewards, cleanSourceSections } = await import("../app/lib/event-spawns.js");
+  assert.deepEqual(cleanStepRewards(["Lucario", "2026 XP", "×2026", "pokemon icon 448 00", "xp", "Stardust"]), ["Lucario", "2,026 XP", "Stardust ×2,026"]);
+  assert.deepEqual(cleanStepRewards(["×10", "Poke Ball"]), ["Poké Ball ×10"]);
+  assert.deepEqual(cleanSourceSections([{ title: "Graphic", items: ["Leek Duck", "Hey, I'm LeekDuck. I create Pokémon GO graphics."] }, { title: "Notes", items: ["Claim by Dec 31."] }]),
+    [{ title: "Notes", items: ["Claim by Dec 31."] }]);
+});
