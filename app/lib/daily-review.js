@@ -569,6 +569,7 @@ h3{font-size:32px;font-weight:600;line-height:1.14;letter-spacing:-.01em}
 .lead .banner.hero{background:#1d1b22}
 .lead .banner.hero img{position:absolute;right:60px;top:12px;width:208px;height:208px;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))}
 .lead .banner.hero .when{right:auto;left:28px}
+.lead .banner.hero h3{right:276px;font-size:44px}
 .lead .body{padding:0 24px 24px}
 .panel .band:first-of-type{margin-top:0}
 .lead .body .band:first-child{margin-top:8px}
@@ -633,7 +634,7 @@ for (const img of document.querySelectorAll("img.thumb, .banner img, img.pass-ar
 // Page shell shared by every review graphic. Natural height: the picture is as tall as the day's content.
 function reviewPage({ title, date, body, legend }) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=1080"><title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=block"><style>${REVIEW_CSS}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=block"><style>${REVIEW_CSS}
 </style></head><body><div class="frame">
 <header><div class="masthead"><b>${escapeHtml(siteName())}</b><span>Pokémon GO</span></div><h1${title.length > 14 ? ` class="long"` : ""}>${escapeHtml(title)}</h1>${date ? `<p class="date">${escapeHtml(date)}</p>` : ""}</header>
 ${body}

@@ -71,7 +71,8 @@ export function eventFacts(event) {
     maxBattles: names(details.maxBattleBosses),
     spotlight: details.spotlight,
     research: list(details.research),
-    bonuses: unique([...list(event?.bonuses), ...list(reviewed.bonuses)].map(clean)),
+    // Footnote marks from the source ("2× Candy*") would break Discord bold markup and point at nothing here.
+    bonuses: unique([...list(event?.bonuses), ...list(reviewed.bonuses)].map(value => clean(value).replace(/\s*\*+$/, "")).filter(Boolean)),
     notes: list(details.bonusNotes).map(note => clean(note).replace(/^\*\s*/, "")),
     free: list(reviewed.freeBenefits).map(clean),
     paid: list(reviewed.paidBenefits).map(clean),

@@ -987,8 +987,16 @@ function itoolsOnlyDestination(providers) {
   return selected.length === 1 && selected[0] === "itools";
 }
 
+// Source pages mark footnotes with asterisks ("2× Candy*", "*Pokémon featured…"). In Discord a stray asterisk
+// breaks the bold markup around it, so the marks are dropped and the footnote text stays.
+const footnoteMarks = text => text.replace(/^\*+\s*/, "").replace(/\s*\*+$/, "");
+// Lead-in sentences that only introduce a list ("The following Pokémon will appear in raids. If you're lucky…")
+// say nothing once the list is shown on its own.
+const LIST_LEAD_IN = /^(?:the following pok[eé]mon (?:will|may|can|are)\b[^.!:]*[.!:]\s*)?(?:if you['’]re (?:very )?lucky,?[^.!]*[.!]\s*)?$/i;
+
 function compactEventItem(value, { itoolsOnly = false, maximum = 500 } = {}) {
-  let text = cleanText(value?.name || value?.text || value, maximum);
+  let text = footnoteMarks(cleanText(value?.name || value?.text || value, maximum));
+  if (text && LIST_LEAD_IN.test(text)) return "";
   if (!text || !itoolsOnly) return text;
   // Raw Pokédex/form identifiers and internal form constants are useful to
   // bots, not to a person using an iTools-only destination. Keep readable
@@ -1294,9 +1302,17 @@ function eventSectionPriority(title) {
   return 10;
 }
 
-function sectionCovers(details, pattern) {
-  return (Array.isArray(details?.sections) ? details.sections : [])
-    .some(section => pattern.test(String(section?.title || "")));
+function sectionCovers(details, pattern, names = null) {
+  const sections = (Array.isArray(details?.sections) ? details.sections : [])
+    .filter(section => pattern.test(String(section?.title || "")));
+  if (!sections.length) return false;
+  // A section only covers a list when it names the Pokémon. Prose-only sections ("may have a Special Background")
+  // leave the compact name list in place, so the bosses are never dropped from the post.
+  if (!Array.isArray(names) || !names.length) return true;
+  const text = normalizedComparison(sections.flatMap(section => Array.isArray(section?.items) ? section.items : [])
+    .map(item => cleanText(item?.name || item?.text || item, 2_000)).join(" "));
+  const listed = names.filter(name => text.includes(normalizedComparison(name))).length;
+  return listed >= Math.ceil(names.length / 2);
 }
 
 function eventInformationFields(event, details, viewerTimeZone, { includePass = false, itoolsOnly = false, occurrenceAt = Date.now() } = {}) {
@@ -1504,7 +1520,10 @@ const AVAILABILITY_SECTIONS = Object.freeze([
 
 function availabilityItemText(value, maximum = 300) {
   if (value == null) return "";
-  if (typeof value === "string" || typeof value === "number") return cleanText(value, maximum);
+  if (typeof value === "string" || typeof value === "number") {
+    const text = footnoteMarks(cleanText(value, maximum));
+    return LIST_LEAD_IN.test(text) ? "" : text;
+  }
   if (typeof value !== "object") return "";
   const name = cleanText(value.name || value.title || value.label || value.text || value.species, 180);
   const source = cleanText(value.source || value.method || value.availability || value.from, 160);
@@ -1883,22 +1902,25 @@ export function eventDigestEmbed(event, index, total, {
     : event?.scheduleNote;
   const scheduleNote = usefulScheduleNote(localizeEventText(event, rawScheduleNote, viewerTimeZone, now));
   const battleCategory = eventCategory(event);
+  const raidSourced = (Array.isArray(details?.sections) ? details.sections : [])
+    .concat(Array.isArray(details?.pokemonGroups) ? details.pokemonGroups : [])
+    .some(section => /raid/i.test(String(section?.title || section?.section || "")));
   const bossLabel = battleCategory === "max"
     ? "Max Battle bosses"
-    : battleCategory === "raids"
+    : battleCategory === "raids" || raidSourced
       ? "Raid bosses"
       : "Featured battles";
   const spawnNames = detailNames(details.spawns, 30, { itoolsOnly });
   const shinyNames = detailNames(details.shinies, 24, { itoolsOnly });
   const bossNames = detailNames(details.raidBosses, 24, { itoolsOnly });
   const gameplayFields = [
-    ...(!sectionCovers(details, /wild|spawn/i) && spawnNames.length
+    ...(!sectionCovers(details, /wild|spawn/i, spawnNames) && spawnNames.length
       ? compactNameFields("Wild & featured Pokémon", spawnNames)
       : []),
-    ...(!sectionCovers(details, /shiny/i) && shinyNames.length
+    ...(!sectionCovers(details, /shiny/i, shinyNames) && shinyNames.length
       ? compactNameFields("Shiny highlights", shinyNames)
       : []),
-    ...(!sectionCovers(details, /raid|tier\s*[13]|max battle/i) && bossNames.length
+    ...(!sectionCovers(details, /raid|tier\s*[13]|max battle/i, bossNames) && bossNames.length
       ? compactNameFields(bossLabel, bossNames)
       : []),
     ...(!spawnNames.length && !bossNames.length && species.length
