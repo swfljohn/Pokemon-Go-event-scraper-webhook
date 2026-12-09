@@ -86,11 +86,11 @@ test("availability guide groups event Pokémon by how they are obtained", () => 
     }
   }, 0, 1, { viewerTimeZone: "America/New_York" });
   assert.match(embed.title, /Sample Event/);
-  assert.match(embed.fields.find(field => /^⚔️ Raids/.test(field.name))?.value || "", /Hamdok Pikachu/);
-  assert.match(embed.fields.find(field => /^🔎 Research/.test(field.name))?.value || "", /Catch 10 Pokémon.*Pikachu encounter/);
-  assert.match(embed.fields.find(field => /^🥚 Hatches/.test(field.name))?.value || "", /Riolu/);
-  assert.match(embed.fields.find(field => /^🐾 Wild/.test(field.name))?.value || "", /Pichu/);
-  assert.ok((embed.fields.find(field => /^⚔️ Raids/.test(field.name))?.value || "")
+  assert.match(embed.fields.find(field => /^Raids/.test(field.name))?.value || "", /Hamdok Pikachu/);
+  assert.match(embed.fields.find(field => /^Research/.test(field.name))?.value || "", /Catch 10 Pokémon.*Pikachu encounter/);
+  assert.match(embed.fields.find(field => /^Hatches/.test(field.name))?.value || "", /Riolu/);
+  assert.match(embed.fields.find(field => /^Wild/.test(field.name))?.value || "", /Pichu/);
+  assert.ok((embed.fields.find(field => /^Raids/.test(field.name))?.value || "")
     .includes("Hamdok Pikachu\\*\\*"));
   assert.equal(availabilityGuideMessages([{
     name: "Sample Event", start: "2026-09-18T10:00:00.000Z", end: "2026-09-19T10:00:00.000Z", scope: "global"
@@ -1009,9 +1009,9 @@ test("event webhook descriptions emphasize the scan-first information", () => {
   assert.match(embed.description, /\*\*Event local time/);
   assert.match(embed.description, /\*\*Your time:\*\* \*\*<t:\d+:F> – <t:\d+:F>\*\*/);
   assert.doesNotMatch(embed.description, /Kiribati/);
-  assert.match(embed.description, /📣 Starts this evening\./);
+  assert.match(embed.description, /Starts this evening\./);
   assert.match(embed.description, /\*\*Highlights:\*\* special\/location background/);
-  assert.equal(embed.fields.find(field => field.name === "🎁 Bonuses")?.value, "• **2× Stardust**");
+  assert.equal(embed.fields.find(field => field.name === "Bonuses")?.value, "• **2× Stardust**");
 });
 
 test("event embeds label raid and Max Battle boss fields precisely", () => {
@@ -1023,8 +1023,8 @@ test("event embeds label raid and Max Battle boss fields precisely", () => {
   };
   const raid = eventDigestEmbed({ ...base, name: "Example Raid Day", eventType: "raid-battles" }, 0, 1);
   const max = eventDigestEmbed({ ...base, name: "Example Max Battle Day", eventType: "max-battles" }, 0, 1);
-  assert.equal(raid.fields.some(field => field.name === "⚔️ Raid bosses"), true);
-  assert.equal(max.fields.some(field => field.name === "⚡ Max Battle bosses"), true);
+  assert.equal(raid.fields.some(field => field.name === "Raid bosses"), true);
+  assert.equal(max.fields.some(field => field.name === "Max Battle bosses"), true);
   assert.equal([...raid.fields, ...max.fields].some(field => /Raid \/ Max|Featured battles/.test(field.name)), false);
 });
 
@@ -1048,9 +1048,9 @@ test("event webhooks call out the active local catch multiplier", () => {
     now: Date.parse("2026-08-19T15:00:00.000Z")
   });
   assert.doesNotMatch(embed.description, /Today’s active catch bonus/, "the active bonus must be rendered once, not in both the description and fields");
-  const schedule = embed.fields.find(field => field.name === "📈 Catch bonus schedule · local time");
+  const schedule = embed.fields.find(field => field.name === "Catch bonus schedule · local time");
   assert.match(schedule?.value || "", /\*\*NOW · Aug 18, 10:00 AM – Aug 20, 10:00 AM:\*\* 2× Catch XP · 3× Catch Stardust/);
-  assert.equal(embed.fields.filter(field => field.name === "📈 Catch bonus schedule · local time").length, 1);
+  assert.equal(embed.fields.filter(field => field.name === "Catch bonus schedule · local time").length, 1);
   assert.doesNotMatch(embed.description, /3× Catch XP · 4× Catch Stardust/);
 });
 
@@ -1071,16 +1071,16 @@ test("Water Festival webhooks use compact grouped sections and only link back to
     now: Date.parse("2026-08-20T15:00:00.000Z")
   });
   assert.deepEqual(embed.fields.slice(0, 8).map(field => field.name), [
-    "🐾 Wild & featured Pokémon",
-    "✨ Shiny highlights",
-    "🌧️ Rainy Lure encounters",
-    "🔎 Field Research",
-    "🥚 5 km Eggs",
-    "⚔️ 1-Star Raids",
-    "⚔️ 3-Star Raids",
-    "🏆 GO Battle League · Rank 16+"
+    "Wild & featured Pokémon",
+    "Shiny highlights",
+    "Rainy Lure encounters",
+    "Field Research",
+    "5 km Eggs",
+    "1-Star Raids",
+    "3-Star Raids",
+    "GO Battle League · Rank 16+"
   ]);
-  assert.match(embed.fields.find(field => field.name === "📈 Catch bonus schedule · local time")?.value || "", /NOW · Aug 20/);
+  assert.match(embed.fields.find(field => field.name === "Catch bonus schedule · local time")?.value || "", /NOW · Aug 20/);
   assert.equal(embed.fields.some(field => /GO Pass milestones/.test(field.name)), false, "pass detail stays off daily/weekend digests");
   const serialized = JSON.stringify(embed);
   assert.match(serialized, /https:\/\/example\.com\/events\?event=water-festival-2026/);
@@ -1150,8 +1150,8 @@ test("event digest embeds include the trusted event information graphic", () => 
   }, 0, 1);
   assert.deepEqual(embed.image, { url: imageUrl });
   assert.equal(embed.url, "https://example.com/events?event=local-event");
-  assert.deepEqual(embed.fields.find(field => field.name === "📍 Coordinates & tools"), {
-    name: "📍 Coordinates & tools",
+  assert.deepEqual(embed.fields.find(field => field.name === "Coordinates & tools"), {
+    name: "Coordinates & tools",
     value: ":round_pushpin:`35.772782, 140.388296`\n-# [Velocity](<https://pk.md/35.772782,140.388296>) • [FlyMeGo](<https://fly.mg/coords?ll=35.772782,140.388296>) • [Google](<https://maps.google.com/maps?q=35.772782,140.388296>) • [iPogo](<https://ipogo.app/?coords=35.772782,140.388296>) • [SpooferPro](<https://spooferpro.com/?deeplink=35.772782,140.388296>) • [iTools](<https://api.cuno.bot/dl/itools1?type=itoolsbt&latlng=35.772782,140.388296>)",
     inline: false
   });
@@ -1175,7 +1175,7 @@ test("rich event embeds retain both coordinates and the Example Events page link
       shinies: [{ name: "Dewpider" }]
     }
   }, 0, 1, { coordinateLinks: ["google"] });
-  assert.equal(embed.fields.at(-1)?.name, "📍 Coordinates & tools");
+  assert.equal(embed.fields.at(-1)?.name, "Coordinates & tools");
   assert.match(embed.description, /example\.com\/events\?event=water-festival-2026/);
 });
 
@@ -1234,7 +1234,7 @@ test("Magikarp event webhooks include the exact daily windows and research detai
   assert.match(localBreakouts?.value || "", /11:30 PM EDT – 11:33 PM EDT/);
   assert.doesNotMatch(embed.description, /12:00–12:03 PM KST|12:30–12:33 PM KST|1:00–1:03 PM KST|1:30–1:33 PM KST/);
   assert.doesNotMatch(embed.fields.map(field => field.value).join("\n"), /12:00–12:03 PM KST|12:30–12:33 PM KST|1:00–1:03 PM KST|1:30–1:33 PM KST/);
-  const info = embed.fields.find(field => field.name === "🔎 Free Timed Research rewards");
+  const info = embed.fields.find(field => field.name === "Free Timed Research rewards");
   assert.match(localBreakouts?.value || "", /Repeats daily/);
   assert.doesNotMatch(embed.fields.map(field => field.value).join("\n"), /in KST/);
   assert.match(info?.value || "", /4,000 XP, 5,000 Stardust/);
@@ -1293,7 +1293,7 @@ test("event embeds apply each Discord destination's coordinate-link selection", 
     coordinates: "35.772782,140.388296",
     scope: "venue"
   }, 0, 1, { coordinateLinks: ["itools"] });
-  const field = embed.fields.find(row => row.name === "📍 Coordinates & tools");
+  const field = embed.fields.find(row => row.name === "Coordinates & tools");
   assert.match(field.value, /^:round_pushpin:`35\.772782, 140\.388296`\n-# \[iTools\]/);
   assert.doesNotMatch(field.value, /Velocity|FlyMeGo|Google|iPogo|SpooferPro/);
 });

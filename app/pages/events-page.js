@@ -55,11 +55,11 @@ function pokemonGroups(event) {
 }
 
 const GROUP_STYLE = `.group-section{margin:18px 0 8px;font-size:1rem}.group{margin:8px 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.04)}
-.group-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}.group-head .day{padding:2px 10px;border-radius:999px;background:#ffd23f;color:#1b1030;font-size:.78rem;font-weight:800}
-.group-note{margin:0 0 8px;color:#ffd23f;font-size:.8rem;font-weight:700}.mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px 6px}
+.group-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}.group-head .day{padding:2px 10px;border-radius:999px;background:#f6c95f;color:#17151b;font-size:.78rem;font-weight:600}
+.group-note{margin:0 0 8px;color:#f6c95f;font-size:.8rem;font-weight:600}.mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px 6px}
 .mon{position:relative;margin:0;text-align:center}.mon img{width:56px;height:56px;object-fit:contain}.mon figcaption{font-size:.72rem;line-height:1.2;overflow-wrap:anywhere}
 .mon .bg{position:absolute;top:0;left:8px;width:16px;height:12px;border-radius:4px;background:linear-gradient(180deg,#5fd8ff 0 55%,#2fb67a 55%);box-shadow:inset 0 0 0 2px #fff}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.tag{padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:800;border:1px solid rgba(95,216,255,.5);color:#8fe3ff}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.tag{padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:500;border:1px solid rgba(241,239,246,.12);color:#d9d6e3}
 .tag.debut{background:#ffd23f;border-color:#ffd23f;color:#1b1030}.debut-note{padding:8px 12px;border-radius:12px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.4)}
 .bg-rallies{padding:4px 14px 10px;border-radius:16px;border:1px solid rgba(95,216,255,.42);background:rgba(30,110,140,.18)}
 .mon .star{position:absolute;top:0;right:8px;width:13px;height:13px;background:#ffd23f;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}`;

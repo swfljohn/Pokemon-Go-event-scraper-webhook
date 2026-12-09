@@ -1129,7 +1129,7 @@ function compactBonusFields(event, now = Date.now(), viewerTimeZone = defaultTim
     .filter(value => !windows.some(window => bonusMatchesWindow(value, window)))
     .filter(value => includePass || !/\bgo pass\b/i.test(value));
   if (values.length) {
-    fields.push(...fieldChunks("🎁 Bonuses", values.map(value => `• **${value}**`), { maximumFields: 2 }));
+    fields.push(...fieldChunks("Bonuses", values.map(value => `• **${value}**`), { maximumFields: 2 }));
   }
   if (windows.length) {
     const lines = windows.map(window => {
@@ -1140,7 +1140,7 @@ function compactBonusFields(event, now = Date.now(), viewerTimeZone = defaultTim
       const marker = window === active ? "NOW · " : "";
       return `• **${marker}${start} – ${end}:** ${label}`;
     }).filter(Boolean);
-    if (lines.length) fields.push(...fieldChunks("📈 Catch bonus schedule · local time", lines, { maximumFields: 2 }));
+    if (lines.length) fields.push(...fieldChunks("Catch bonus schedule · local time", lines, { maximumFields: 2 }));
   }
   return fields;
 }
@@ -1294,20 +1294,6 @@ function eventSectionPriority(title) {
   return 10;
 }
 
-function eventSectionIcon(title) {
-  const text = String(title || "").toLowerCase();
-  if (/wild|spawn/.test(text)) return "🐾";
-  if (/lure/.test(text)) return "🌧️";
-  if (/research/.test(text)) return "🔎";
-  if (/egg|hatch/.test(text)) return "🥚";
-  if (/raid|tier\s*[13]/.test(text)) return "⚔️";
-  if (/battle league|gbl/.test(text)) return "🏆";
-  if (/debut|feature/.test(text)) return "🆕";
-  if (/go pass|event pass/.test(text)) return "🎫";
-  if (/bonus/.test(text)) return "🎁";
-  return "📌";
-}
-
 function sectionCovers(details, pattern) {
   return (Array.isArray(details?.sections) ? details.sections : [])
     .some(section => pattern.test(String(section?.title || "")));
@@ -1335,7 +1321,7 @@ function eventInformationFields(event, details, viewerTimeZone, { includePass = 
       sectionItems.add(key);
       items.push(`• ${text}`);
     }
-    if (items.length) fields.push(...fieldChunks(`${eventSectionIcon(title)} ${title}`, items, { maximumFields: 2 }));
+    if (items.length) fields.push(...fieldChunks(title, items, { maximumFields: 2 }));
   }
   const notes = [];
   const seenNotes = new Set();
@@ -1350,7 +1336,7 @@ function eventInformationFields(event, details, viewerTimeZone, { includePass = 
     seenNotes.add(key);
     notes.push(`• ${text}`);
   }
-  if (notes.length) fields.push(...fieldChunks("ℹ️ Good to know", notes, { maximumFields: 1 }));
+  if (notes.length) fields.push(...fieldChunks("Good to know", notes, { maximumFields: 1 }));
   return fields;
 }
 
@@ -1473,7 +1459,7 @@ function stampRallyGpxFields(event, siteOrigin, { hideSiteBranding = false } = {
       "Per-stop links: **Velocity · FlyMeGo · Google · iPogo · SpooferPro · iTools**.",
       "The GPX contains only the numbered stop names and coordinates; event details stay on ${siteName()}.",
       /community|unverified|verify/i.test(String(event?.venueNote || ""))
-        ? "⚠️ Community-mapped coordinates — verify the in-game stamp stop before traveling or starting a route."
+        ? "Community-mapped coordinates — verify the in-game stamp stop before traveling or starting a route."
         : ""
     ].filter(Boolean).join("\n"),
     inline: false
@@ -1507,13 +1493,13 @@ function fitEventFields(candidates, essential, fixedCharacters, maximumCharacter
 }
 
 const AVAILABILITY_SECTIONS = Object.freeze([
-  ["raids", "⚔️ Raids"],
-  ["research", "🔎 Research"],
-  ["hatches", "🥚 Hatches"],
-  ["wild", "🐾 Wild encounters"],
-  ["featured", "⭐ Featured Pokémon"],
-  ["shiny", "✨ Shiny highlights"],
-  ["bonuses", "🎁 Bonuses"]
+  ["raids", "Raids"],
+  ["research", "Research"],
+  ["hatches", "Hatches"],
+  ["wild", "Wild encounters"],
+  ["featured", "Featured Pokémon"],
+  ["shiny", "Shiny highlights"],
+  ["bonuses", "Bonuses"]
 ]);
 
 function availabilityItemText(value, maximum = 300) {
@@ -1730,7 +1716,7 @@ function digestResearchFields(event, details, viewerTimeZone, occurrenceAt) {
       return true;
     })
     .map(({ text }) => `• ${text}`);
-  return rows.length ? fieldChunks("🔎 Research", rows, { maximumFields: 2 }) : [];
+  return rows.length ? fieldChunks("Research", rows, { maximumFields: 2 }) : [];
 }
 
 const PREORDER_SECTION_ORDER = Object.freeze(["raids", "wild", "featured", "hatches", "research"]);
@@ -1753,7 +1739,7 @@ function preorderEventEmbed(event, {
   const description = [
     "**Dates available**",
     ...(dateLines.length ? dateLines : ["Not published"]),
-    ...(burstLine ? [`⏱️ ${burstLine}`] : [])
+    ...(burstLine ? [`${burstLine}`] : [])
   ].join("\n").slice(0, 4_096);
   const fields = [];
   for (const key of PREORDER_SECTION_ORDER) {
@@ -1795,12 +1781,12 @@ export function eventAvailabilityGuideEmbed(event, index, total, {
   const timeLines = discordTimeLines(event, viewerTimeZone);
   const burstLine = regionalLocalSpawnScheduleCardLine(event);
   const description = [
-    event?.scope === "global" ? "🌍 **Global event**" : `📍 **${cleanText(event?.location, 240) || "Location-specific event"}**`,
+    event?.scope === "global" ? "**Global event**" : `**${cleanText(event?.location, 240) || "Location-specific event"}**`,
     ...timeLines,
-    ...(burstLine ? [`⏱️ ${burstLine}`] : []),
-    preorder ? "🛍️ **Preorder window: approximately 5 days before the event starts.**" : "",
+    ...(burstLine ? [`${burstLine}`] : []),
+    preorder ? "**Preorder window: approximately 5 days before the event starts.**" : "",
     guide.backgroundEligible
-      ? `🎨 **Background Pokémon:** ${guide.backgroundRows.length
+      ? `**Background Pokémon:** ${guide.backgroundRows.length
         ? guide.backgroundRows.map(row => backgroundRowText(row, { bold: true })).join(", ")
         : "the eligible encounter is not named in the source"}`
       : "",
@@ -1808,7 +1794,7 @@ export function eventAvailabilityGuideEmbed(event, index, total, {
   ].filter(Boolean).join("\n").slice(0, 4_096);
   const fields = guide.sections.flatMap(section => fieldChunks(section.label, section.rows.map(row => `• ${row}`), { maximumFields: 2 }));
   const coordinates = eventCoordinateLinks(event?.coordinates, allowedCoordinateLinks);
-  if (coordinates) fields.push({ name: "📍 Coordinates & tools", value: coordinates, inline: false });
+  if (coordinates) fields.push({ name: "Coordinates & tools", value: coordinates, inline: false });
   const footer = hideSiteBranding
     ? `Availability guide · ${index + 1} of ${total}`
     : `${siteName()} Event Availability · ${index + 1} of ${total}`;
@@ -1898,25 +1884,25 @@ export function eventDigestEmbed(event, index, total, {
   const scheduleNote = usefulScheduleNote(localizeEventText(event, rawScheduleNote, viewerTimeZone, now));
   const battleCategory = eventCategory(event);
   const bossLabel = battleCategory === "max"
-    ? "⚡ Max Battle bosses"
+    ? "Max Battle bosses"
     : battleCategory === "raids"
-      ? "⚔️ Raid bosses"
-      : "⚔️ Featured battles";
+      ? "Raid bosses"
+      : "Featured battles";
   const spawnNames = detailNames(details.spawns, 30, { itoolsOnly });
   const shinyNames = detailNames(details.shinies, 24, { itoolsOnly });
   const bossNames = detailNames(details.raidBosses, 24, { itoolsOnly });
   const gameplayFields = [
     ...(!sectionCovers(details, /wild|spawn/i) && spawnNames.length
-      ? compactNameFields("🐾 Wild & featured Pokémon", spawnNames)
+      ? compactNameFields("Wild & featured Pokémon", spawnNames)
       : []),
     ...(!sectionCovers(details, /shiny/i) && shinyNames.length
-      ? compactNameFields("✨ Shiny highlights", shinyNames)
+      ? compactNameFields("Shiny highlights", shinyNames)
       : []),
     ...(!sectionCovers(details, /raid|tier\s*[13]|max battle/i) && bossNames.length
       ? compactNameFields(bossLabel, bossNames)
       : []),
     ...(!spawnNames.length && !bossNames.length && species.length
-      ? compactNameFields("🐾 Featured Pokémon", species.slice(0, 30))
+      ? compactNameFields("Featured Pokémon", species.slice(0, 30))
       : []),
     ...eventInformationFields(event, details, viewerTimeZone, { includePass, itoolsOnly, occurrenceAt: now }),
     ...compactBonusFields(event, now, viewerTimeZone, { includePass, itoolsOnly })
@@ -1928,11 +1914,11 @@ export function eventDigestEmbed(event, index, total, {
     event.locationFilterUnavailable ? "regional applicability · no precise distance pin published" : ""
   ].filter(Boolean).join(" · ");
   const description = [
-    event?.scope === "global" ? "🌍 **Global event**" : `📍 **${localLocation}**`,
+    event?.scope === "global" ? "**Global event**" : `**${localLocation}**`,
     ...discordTimeLines(event, viewerTimeZone),
-    scheduleNote ? `📣 ${scheduleNote}` : "",
-    event.ticketRequired ? "🎟️ **Ticket required**" : "",
-    featureFlags.length ? `✨ **Highlights:** ${featureFlags.join(" · ")}` : "",
+    scheduleNote ? `${scheduleNote}` : "",
+    event.ticketRequired ? "**Ticket required**" : "",
+    featureFlags.length ? `**Highlights:** ${featureFlags.join(" · ")}` : "",
     hideSiteBranding ? "" : `**[Open full details on ${siteName()}](<${detailLink}>)**`
   ].filter(Boolean).join("\n").slice(0, 4_096);
   const footer = {
@@ -1943,7 +1929,7 @@ export function eventDigestEmbed(event, index, total, {
   const essentialFields = [
     ...dayOfLocationFields(event, kind, viewerTimeZone, now),
     ...stampRallyGpx,
-    ...(coordinateLinks ? [{ name: "📍 Coordinates & tools", value: coordinateLinks, inline: false }] : [])
+    ...(coordinateLinks ? [{ name: "Coordinates & tools", value: coordinateLinks, inline: false }] : [])
   ];
   const fields = fitEventFields(
     gameplayFields,

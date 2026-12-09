@@ -480,81 +480,84 @@ const whenPill = text => text ? `<span class="when${/^last day/i.test(text) ? " 
 const bonusList = bonuses => bonuses?.length ? `<ul class="bonus">${bonuses.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : "";
 const REVIEW_CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:1080px;background:#0d0717}
-body{font-family:"Poppins","Inter","Segoe UI",system-ui,-apple-system,sans-serif;color:#fff;font-weight:500}
-.frame{width:1080px;padding:48px 44px 40px;display:flex;flex-direction:column;gap:26px;
- background:radial-gradient(1000px 620px at -8% -10%,rgba(155,92,255,.5),transparent 62%),radial-gradient(760px 520px at 108% 104%,rgba(155,92,255,.2),transparent 60%),#0d0717}
-.masthead{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:700;color:#cdb6f7}
-.masthead b{font-weight:800;letter-spacing:.3em;color:#fff}
-h1{font-size:104px;line-height:.96;font-weight:800;letter-spacing:-.035em;margin-top:14px}
+html,body{width:1080px;background:#0e0d11}
+body{font-family:"Poppins","Inter","Segoe UI",system-ui,-apple-system,sans-serif;color:#f1eff6;font-weight:500;font-variant-numeric:tabular-nums}
+.frame{width:1080px;padding:48px 44px 40px;display:flex;flex-direction:column;gap:24px;background:#0e0d11}
+.masthead{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:500;color:#a9a5b6}
+.masthead b{display:flex;align-items:center;gap:12px;font-weight:600;color:#f1eff6}
+h1{font-size:104px;line-height:.96;font-weight:600;letter-spacing:-.03em;margin-top:20px}
 h1.long{font-size:76px}
-.date{font-size:38px;font-weight:700;color:#ffd23f;margin-top:10px;letter-spacing:-.01em}
-h2{font-size:28px;font-weight:800;letter-spacing:-.01em;margin:2px 4px 14px}
-h3{font-size:32px;font-weight:700;line-height:1.14;letter-spacing:-.015em}
-.panel{background:#1a1029;border-radius:30px;padding:22px;box-shadow:inset 0 0 0 1px rgba(205,182,247,.14)}
-.when{display:inline-block;font-size:22px;font-weight:700;line-height:1;padding:10px 16px;border-radius:999px;color:#ffd23f;box-shadow:inset 0 0 0 2px rgba(255,210,63,.7);white-space:nowrap}
-.when.soon{background:#ffd23f;color:#1b1030;box-shadow:none}
+.date{font-size:38px;font-weight:500;color:#f6c95f;margin-top:12px}
+h2{font-size:28px;font-weight:600;margin:0 4px 16px}
+h3{font-size:32px;font-weight:600;line-height:1.14;letter-spacing:-.01em}
+.panel{background:#16151a;border-radius:28px;padding:24px;box-shadow:inset 0 0 0 1px rgba(241,239,246,.08)}
+.when{display:inline-block;font-size:22px;font-weight:600;line-height:1;padding:10px 16px;border-radius:24px;color:#f6c95f;box-shadow:inset 0 0 0 2px rgba(246,201,95,.6);white-space:nowrap}
+.when.soon{background:#f6c95f;color:#17151b;box-shadow:none}
+.when.last{color:#ff9a6b;box-shadow:inset 0 0 0 2px rgba(255,154,107,.7)}
 .when:first-letter{text-transform:uppercase}
 .lead{padding:0;overflow:hidden}
-.lead .banner{position:relative;height:230px;background:#241638}
+.lead .banner{position:relative;height:232px;background:#1d1b22}
 .lead .banner img{width:100%;height:100%;object-fit:cover;display:block}
-.lead .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,7,23,.05) 30%,rgba(26,16,41,.86) 78%,#1a1029)}
-.when.last{color:#ff9a6b;box-shadow:inset 0 0 0 2px rgba(255,138,92,.85)}
-.lead .banner .when{position:absolute;top:22px;right:22px;z-index:1;font-size:24px;padding:12px 18px;box-shadow:0 6px 22px rgba(0,0,0,.45)}
-.lead .banner .when:not(.soon){background:#1b1030;box-shadow:inset 0 0 0 2px #ffd23f,0 6px 22px rgba(0,0,0,.45)}
-.lead .banner .when.last{background:#ff8a5c;color:#1b1030;box-shadow:0 6px 22px rgba(0,0,0,.45)}
-.lead .banner h3{position:absolute;left:28px;right:28px;bottom:14px;z-index:1;font-size:50px;font-weight:800;letter-spacing:-.025em;line-height:1.05;text-shadow:0 2px 18px rgba(0,0,0,.6)}
-.lead .banner.hero{background:radial-gradient(420px 260px at 72% 40%,rgba(155,92,255,.55),transparent 70%),#241638}
-.lead .banner.hero img{position:absolute;right:60px;top:10px;width:210px;height:210px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.lead .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,21,26,0) 32%,rgba(22,21,26,.86) 78%,#16151a)}
+.lead .banner .when{position:absolute;top:24px;right:24px;z-index:1;font-size:24px;padding:12px 18px}
+.lead .banner .when:not(.soon){background:#16151a}
+.lead .banner .when.last{background:#ff9a6b;color:#17151b;box-shadow:none}
+.lead .banner h3{position:absolute;left:28px;right:28px;bottom:16px;z-index:1;font-size:50px;font-weight:600;letter-spacing:-.02em;line-height:1.05;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+.lead .banner.hero{background:#1d1b22}
+.lead .banner.hero img{position:absolute;right:60px;top:12px;width:208px;height:208px;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))}
 .lead .banner.hero .when{right:auto;left:28px}
-.lead .body{padding:0 22px 22px}
+.lead .body{padding:0 24px 24px}
 .panel .band:first-of-type{margin-top:0}
-.lead .body .band:first-child{margin-top:6px}
-.event .top{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center}
+.lead .body .band:first-child{margin-top:8px}
+.event .top{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center}
 .event .top h3{font-size:28px}
-.thumb{width:150px;height:84px;object-fit:cover;border-radius:14px;background:#241638;display:block}
-.band{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start;background:#231537;border-radius:22px;padding:14px;margin-top:14px}
-.tag{min-height:88px;border-radius:16px;background:#9b5cff;color:#fff;font-size:17px;font-weight:800;line-height:1.12;display:grid;place-items:center;text-align:center;padding:6px}
-.tiers{display:flex;flex-wrap:wrap;gap:14px}
+.event .top > span:empty{display:none}
+.event .top:has(> span:empty:first-child){grid-template-columns:1fr auto}
+.thumb{width:152px;height:84px;object-fit:cover;border-radius:12px;background:#1d1b22;display:block}
+.band{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start;background:#1d1b22;border-radius:20px;padding:12px;margin-top:12px}
+.tag{min-height:88px;border-radius:12px;background:#28262f;color:#f1eff6;font-size:17px;font-weight:500;line-height:1.15;display:grid;place-items:center;text-align:center;padding:8px}
+.tiers{display:flex;flex-wrap:wrap;gap:12px}
 .tiers .band{margin-top:0;flex:0 1 auto;max-width:100%}
-.tag small{display:block;font-size:12.5px;font-weight:600;line-height:1.25;margin-top:6px;opacity:.9}
-.tag.s-eggs{background:#2fb6a4}
-.tag.s-max-battles{background:#e0457b}
-.tag.s-incense{background:#5b7cfa}
-.tag.s-research{background:#f08a3c}
-.tag.gold{background:#ffd23f;color:#1b1030}
-.hours{list-style:none;margin-top:14px;display:grid;gap:6px;font-size:22px;font-weight:600;color:#fff}
-.mons{display:flex;flex-wrap:wrap;gap:10px 8px}
+.tag small{display:block;font-size:13px;font-weight:500;line-height:1.25;margin-top:4px;color:#a9a5b6}
+.tag.gold{color:#f6c95f}
+.hours{list-style:none;margin-top:12px;display:grid;gap:8px;font-size:22px;font-weight:500;color:#f1eff6}
+.mons{display:flex;flex-wrap:wrap;gap:12px 8px}
 .mon{width:88px;text-align:center}
 .mon .art{position:relative;width:88px;height:88px;display:grid;place-items:center}
-.mon img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5))}
-.mon img.shadow-art{filter:drop-shadow(0 0 6px #8a2be2) drop-shadow(0 0 12px #5b1a9a)}
-.star{position:absolute;top:0;right:0;width:22px;height:22px;background:#ffd23f;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 5px rgba(255,210,63,.8))}
-.bg{position:absolute;top:0;left:0;width:26px;height:20px;border-radius:6px;background:linear-gradient(180deg,#5fd8ff 0 55%,#2fb67a 55%);box-shadow:inset 0 0 0 2.5px #fff,0 0 6px rgba(95,216,255,.8)}
+.mon img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.mon img.shadow-art{filter:drop-shadow(0 0 6px rgba(138,43,226,.85))}
+.star{position:absolute;top:0;right:2px;width:22px;height:22px;background:#f6c95f;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.bg{position:absolute;top:0;left:2px;width:26px;height:20px;border-radius:6px;background:linear-gradient(180deg,#5fd8ff 0 55%,#2fb67a 55%);box-shadow:inset 0 0 0 2px #f1eff6}
 .legend .bg{position:static;flex:none}
-.bgnote{margin-top:14px;display:flex;gap:12px;align-items:center;font-size:20px;font-weight:700;color:#8fe3ff}
+.star.boosted{width:28px;height:28px;top:-3px;right:-1px}
+.up{position:absolute;top:26px;right:3px;width:20px;height:22px;background:#4cc38a;clip-path:polygon(50% 0,100% 48%,68% 48%,68% 100%,32% 100%,32% 48%,0 48%)}
+.legend .up{position:static;flex:none}
+.mon:has(.up) figcaption{color:#f6c95f}
+.bgnote{margin-top:16px;display:flex;gap:12px;align-items:center;font-size:20px;font-weight:500;color:#a9a5b6}
 .bgnote .bg{position:static;flex:none}
-figcaption{font-size:13.5px;line-height:1.15;font-weight:600;color:#ece3fb;margin-top:4px;overflow-wrap:anywhere}
-.bonus{list-style:none;margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.bonus li{background:#231537;border-radius:16px;padding:14px 16px 14px 20px;font-size:19px;line-height:1.25;font-weight:600;color:#ece3fb;box-shadow:inset 5px 0 0 #9b5cff}
+figcaption{font-size:13px;line-height:1.2;font-weight:500;color:#d9d6e3;margin-top:4px;overflow-wrap:break-word;hyphens:manual}
+.bonus{list-style:none;margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bonus li{background:#1d1b22;border-radius:12px;padding:14px 16px;font-size:19px;line-height:1.3;font-weight:500;color:#f1eff6}
 .bonus li:last-child:nth-child(odd){grid-column:1/-1}
-.row{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:center}
-.row+.row,.event+.event{margin-top:22px;padding-top:22px;border-top:1px solid rgba(205,182,247,.14)}
-.row h3{font-size:27px;margin-bottom:10px}
-.row p,.where{font-size:20px;line-height:1.3;color:#d9c9f5;margin-top:10px}
-.pass{background:linear-gradient(120deg,rgba(255,210,63,.16),#1a1029 60%)}
+.row{display:grid;grid-template-columns:152px 1fr;gap:20px;align-items:center}
+.row.noimg{grid-template-columns:1fr}
+.row+.row,.event+.event{margin-top:20px;padding-top:20px;border-top:1px solid rgba(241,239,246,.08)}
+.row h3{font-size:27px;margin-bottom:12px}
+.row p,.where{font-size:20px;line-height:1.3;color:#a9a5b6;margin-top:12px}
 .pass-body{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}
-.pass-art{width:240px;height:135px;object-fit:cover;border-radius:18px;background:#241638}
+.pass-art{width:240px;height:136px;object-fit:cover;border-radius:16px;background:#1d1b22}
 .pass h3{margin-bottom:12px}
 .pass .band{grid-column:1/-1}
-.coords{font:700 28px ui-monospace,Menlo,Consolas,monospace;color:#8fd3ff;margin-top:10px}
-.coords span{font:500 19px "Poppins",system-ui,sans-serif;color:#d9c9f5}
-.coords.none{font:500 20px "Poppins",system-ui,sans-serif;color:#b9aecb}
+.coords{font:600 28px ui-monospace,Menlo,Consolas,monospace;color:#f1eff6;margin-top:12px}
+.coords span{font:500 19px "Poppins",system-ui,sans-serif;color:#a9a5b6}
+.coords.none{font:500 20px "Poppins",system-ui,sans-serif;color:#8f8a9c}
 footer{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:4px 4px 0}
 .legends{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.legend{white-space:nowrap;display:flex;gap:12px;align-items:center;font-size:20px;color:#cdb6f7;font-weight:600}
+.legend{white-space:nowrap;display:flex;gap:12px;align-items:center;font-size:20px;color:#a9a5b6;font-weight:500}
 .legend .star{position:static;flex:none}
-footer .url{font-size:30px;font-weight:800;letter-spacing:-.01em}`;
+footer .url{font-size:30px;font-weight:600;color:#f1eff6}`;
+// Tier labels keep "5-star" on one line.
+const nbHyphen = value => String(value).replace(/(\d)-(star)/gi, "$1\u2011$2");
 const REVIEW_SCRIPT = `
 for (const img of document.querySelectorAll("img[data-fallbacks]")) img.addEventListener("error", () => {
   const next = (img.dataset.fallbacks || "").split(" ").filter(Boolean);
@@ -571,7 +574,7 @@ function reviewPage({ title, date, body, legend }) {
 </style></head><body><div class="frame">
 <header><div class="masthead"><b>${escapeHtml(siteName())}</b><span>Pokémon GO</span></div><h1${title.length > 14 ? ` class="long"` : ""}>${escapeHtml(title)}</h1>${date ? `<p class="date">${escapeHtml(date)}</p>` : ""}</header>
 ${body}
-<footer><span class="url">${escapeHtml(siteHost())}/events</span><span class="legends"><span class="legend"><i class="star"></i>${escapeHtml(legend)}</span>${/class="bg"/.test(body) ? `<span class="legend"><i class="bg"></i>Special background possible.</span>` : ""}</span></footer>
+<footer><span class="url">${escapeHtml(siteHost())}/events</span><span class="legends"><span class="legend"><i class="star"></i>${escapeHtml(legend.replace(/\.$/, ""))}</span>${/class="bg"/.test(body) ? `<span class="legend"><i class="bg"></i>Special background possible</span>` : ""}</span></footer>
 </div><script>${REVIEW_SCRIPT}
 </script></body></html>`;
 }
@@ -579,7 +582,7 @@ ${body}
 /** Self-contained HTML (1080 wide) for the daily graphic, rendered to PNG by a headless browser. */
 export function dailyReviewHtml(review) {
   const pictured = list => (list || []).filter(item => item.sprite);
-  const mons = (label, list, gold = false, section = "", note = "") => pictured(list).length ? `<div class="band"><span class="tag${gold ? " gold" : ""}${section ? ` s-${section}` : ""}">${escapeHtml(label)}${note ? `<small>${escapeHtml(note.replace(/ local$/, ""))}</small>` : ""}</span><div class="mons">${pictured(list).map(spriteHtml).join("")}</div></div>` : "";
+  const mons = (label, list, gold = false, section = "", note = "") => pictured(list).length ? `<div class="band"><span class="tag${gold ? " gold" : ""}${section ? ` s-${section}` : ""}">${escapeHtml(nbHyphen(label))}${note ? `<small>${escapeHtml(note.replace(/ local$/, ""))}</small>` : ""}</span><div class="mons">${pictured(list).map(spriteHtml).join("")}</div></div>` : "";
   const details = row => `${row.hours?.length ? `<ul class="hours">${row.hours.map(line => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}${row.groups?.length ? row.groups.map(group => mons(group.label, group.list, false, group.section, /hour|mighty/i.test(group.label) ? group.note : "")).join("") : mons("Wild", row.wild) + mons("Max Battles", row.max, false, "max-battles")}${bonusList(row.ticket ? [row.ticket, ...row.bonuses] : row.bonuses)}${row.backgroundNote ? `<p class="bgnote"><i class="bg"></i>${escapeHtml(row.backgroundNote)}</p>` : ""}`;
   // The event with the most to show leads with its banner; the rest follow as compact rows.
   const weight = row => (row.groups || []).reduce((sum, group) => sum + pictured(group.list).length, 0) + pictured(row.wild).length + pictured(row.max).length + (row.bonuses?.length ? 1 : 0);
@@ -592,7 +595,7 @@ export function dailyReviewHtml(review) {
   const raids = review.raids.map(row => pictured(row.bosses).length
     ? mons(row.tier, row.bosses, true) : "").join("");
   const rows = list => list.map(row => `
-    <article class="row">${row.image ? `<img class="thumb small" src="${attr(row.image)}" alt="">` : `<span class="thumb small"></span>`}
+    <article class="row${row.image ? "" : " noimg"}">${row.image ? `<img class="thumb small" src="${attr(row.image)}" alt="">` : ""}
       <div><h3>${escapeHtml(row.name)}</h3>${whenPill(row.status || row.starts)}${row.highlight ? `<p>${escapeHtml(row.highlight)}</p>` : ""}</div></article>`).join("");
   const launch = review.launch ? `<section class="panel pass"><h2>${escapeHtml(review.launch.kind)}</h2><div class="pass-body">
     ${review.launch.image ? `<img class="pass-art" src="${attr(review.launch.image)}" alt="">` : `<span class="pass-art"></span>`}

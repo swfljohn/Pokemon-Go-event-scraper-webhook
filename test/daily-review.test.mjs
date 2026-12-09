@@ -238,7 +238,7 @@ test("background-eligible Pokémon are marked in text and graphic; co-branded na
   assert.match(text, /Zorua \(shiny\) \(background\)|\(all can be shiny\).*Zorua \(background\)/);
   assert.match(text, /Special backgrounds possible/);
   const html = dailyReviewHtml(review);
-  assert.match(html, /<i class="bg"><\/i>Special background possible\./);
+  assert.match(html, /<i class="bg"><\/i>Special background possible</);
   const later = buildDailyReview(list, { now: Date.parse("2026-12-04T15:00:00Z") });
   assert.ok(later.live.find(row => row.name === "Winter Walk").groups.some(group => group.list.some(row => row.name === "Hoppip")), "range group shows inside its window");
 });
