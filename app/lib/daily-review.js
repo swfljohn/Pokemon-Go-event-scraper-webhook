@@ -579,6 +579,7 @@ h3{font-size:32px;font-weight:600;line-height:1.14;letter-spacing:-.01em}
 .event .top:has(> span:empty:first-child){grid-template-columns:1fr auto}
 .thumb{width:152px;height:84px;object-fit:cover;border-radius:12px;background:#1d1b22;display:block}
 .band{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start;background:#1d1b22;border-radius:20px;padding:12px;margin-top:12px}
+.band.solo{grid-template-columns:1fr}
 .tag{min-height:88px;border-radius:12px;background:#28262f;color:#f1eff6;font-size:17px;font-weight:500;line-height:1.15;display:grid;place-items:center;text-align:center;padding:8px}
 .tiers{display:flex;flex-wrap:wrap;gap:12px}
 .tiers .band{margin-top:0;flex:0 1 auto;max-width:100%}
@@ -757,7 +758,7 @@ function eventListHtml({ badge, title, section, events, coordinates = false, leg
     <article class="event"><div class="top">${row.image ? `<img class="thumb" src="${attr(row.image)}" alt="">` : "<span></span>"}<h3>${escapeHtml(row.name)}</h3>${whenPill(row.when)}</div><div>
         ${row.where ? `<p class="where">${escapeHtml(row.where)}</p>` : ""}
         ${coordinates ? (row.coordinates?.length ? row.coordinates.map(point => `<p class="coords">${escapeHtml(point.value)}${row.coordinates.length > 1 && point.label ? ` <span>${escapeHtml(point.label)}</span>` : ""}</p>`).join("") : `<p class="coords none">Coordinates not published</p>`) : ""}
-        ${row.pokemon?.length ? `<div class="band"><span class="tag">Featured</span><div class="mons">${row.pokemon.map(spriteHtml).join("")}</div></div>` : ""}
+        ${row.pokemon?.length ? `<div class="band solo"><div class="mons">${row.pokemon.map(spriteHtml).join("")}</div></div>` : ""}
       </div></article>`).join("");
   return reviewPage({ title, date: badge, legend, body: `<section class="panel"><h2>${escapeHtml(section)}</h2>${cards}</section>` });
 }
