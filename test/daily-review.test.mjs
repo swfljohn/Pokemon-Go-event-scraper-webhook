@@ -235,7 +235,7 @@ test("background-eligible Pokémon are marked in text and graphic; co-branded na
   const wild = walk.groups.flatMap(group => group.list);
   assert.deepEqual(wild.map(row => [row.name, row.background]), [["Zorua", true], ["Duskull", true]], "Dec 4-7 group is not shown on Dec 2");
   const text = dailyReviewText(review);
-  assert.match(text, /Zorua \(shiny\) \(background\)|\(all can be shiny\).*Zorua \(background\)/);
+  assert.match(text, /Zorua \(shiny\) \(background\)|\(all can be shiny\).*Zorua \(background\)|\(all can have a special background\): `570` Zorua \(shiny\)/);
   assert.match(text, /Special backgrounds possible/);
   const html = dailyReviewHtml(review);
   assert.match(html, /<i class="bg"><\/i>Special background possible</);

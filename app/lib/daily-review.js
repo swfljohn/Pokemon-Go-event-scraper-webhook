@@ -2,6 +2,7 @@
 // location-only events. One source of truth for both the plain-text webhook post and the 1080x1350 graphic. No emoji
 // (some servers strip them); only data that is on the calendar; links point to this site, never to the source feed.
 import { eventFacts } from "./event-announcement.js";
+import { raidBackgroundFromScope } from "./event-backgrounds.js";
 import { defaultTimeZone, siteHost, siteName, siteUrl as defaultSiteUrl } from "./site.js";
 import { eventPokemonArtworkCandidates, eventPokemonIdentity } from "../event-visuals.js";
 import { POKEMON_DEFAULT_FORM_IDS, POKEMON_SPECIES_NAMES } from "../pokemon-appearance-data.js";
@@ -162,8 +163,10 @@ const pokemonLine = row => `${row.code ? `\`${row.code}\` ` : ""}${row.name}${ro
 // A group where every Pokémon can be shiny says so once instead of after each name.
 const pokemonList = (label, list) => {
   const allShiny = list.length > 1 && list.every(row => row.shiny);
-  const head = label ? `${label}${allShiny ? " (all can be shiny)" : ""}: ` : allShiny ? "All can be shiny: " : "";
-  return `${head}${list.map(row => pokemonLine(allShiny ? { ...row, shiny: false } : row)).join(", ")}`;
+  const allBackground = list.length > 1 && list.every(row => row.background);
+  const notes = [allShiny ? "all can be shiny" : "", allBackground ? "all can have a special background" : ""].filter(Boolean).join(", ");
+  const head = label ? `${label}${notes ? ` (${notes})` : ""}: ` : notes ? `${notes[0].toUpperCase()}${notes.slice(1)}: ` : "";
+  return `${head}${list.map(row => pokemonLine({ ...row, shiny: allShiny ? false : row.shiny, background: allBackground ? false : row.background })).join(", ")}`;
 };
 const pokemonRow = (name, shinies, icons = new Map()) => ({
   name: clean(name), code: pokemonCode(name), sprite: reviewSprite(name, { imageUrl: icons.get(clean(name).toLocaleLowerCase()) }), shiny: shinies.has(clean(name).toLocaleLowerCase()),
@@ -171,17 +174,21 @@ const pokemonRow = (name, shinies, icons = new Map()) => ({
   // Short caption for the graphic: "Pikachu wearing a hat and capelet" -> "Pikachu (costume)".
   caption: clean(name).replace(/\s+wearing\s+.+$/i, " (costume)").replace(/\s*\((Origin|Altered|Incarnate|Therian)\)$/i, " ($1)")
 });
+// "2× Candy for catching Pokémon*": the star points at a footnote on the source page; on its own it is noise.
+const footless = value => clean(value).replace(/\s*\*+$/, "");
+const withScope = (row, covered) => covered ? { ...row, background: true } : row;
 const firstSentence = text => clean(text).split(/(?<=\.)\s/)[0];
 // Published Pokémon groups for the review day (2026-11-13): undated groups always, dated ones only on their day.
 const NUMBER_WORDS = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6" };
 function groupLabel(group) {
-  const title = clean(group.title);
+  const title = clean(group.title).replace(/\s*\*+$/, ""); // "Five-Star Raids*": the star is a footnote mark
   if (group.section === "spawns" && /^spawns$/i.test(title)) return "Wild";
   return title.replace(/^(one|two|three|four|five|six)-star\b/i, (_, word) => `${NUMBER_WORDS[word.toLowerCase()]}-star`)
     .replace(/^Ticket Holder Incense Encounters$/i, "Ticket incense").replace(/^Incense Encounters$/i, "Incense")
     .replace(/\s+Raids?$/i, "").replace(/\s+Max Battles$/i, " Max");
 }
-function dayGroups(event, reviewDay, shinies) {
+// `scope`: the event's background sentences (event-backgrounds.js); a section it covers marks all its Pokémon.
+function dayGroups(event, reviewDay, shinies, scope = null) {
   const groups = Array.isArray(event?.details?.pokemonGroups) ? event.details.pokemonGroups : [];
   // A dated window (from/to) shows only inside it; it may wrap the year end (Dec 30 to Jan 2).
   const inRange = group => !group.from || !group.to || (group.from <= group.to ? reviewDay >= group.from && reviewDay <= group.to : reviewDay >= group.from || reviewDay <= group.to);
@@ -191,7 +198,8 @@ function dayGroups(event, reviewDay, shinies) {
       list: group.pokemon.slice(0, 30).map(row => ({
         ...pokemonRow(row.name, shinies, new Map([[clean(row.name).toLocaleLowerCase(), clean(row.imageUrl)]])),
         shiny: Boolean(row.shiny) || shinies.has(clean(row.name).toLocaleLowerCase()),
-        background: Boolean(row.background) || hasBackground(row.name, shinies)
+        background: Boolean(row.background) || hasBackground(row.name, shinies) ||
+          (clean(group.section) !== "raids" && Boolean(scope?.sections?.has(clean(group.section))))
       }))
     }));
 }
@@ -264,7 +272,7 @@ export function buildDailyReview(calendarEvents, { now = Date.now(), timeZone = 
       return {
         name: name(row), type: typeLabel(row.event), url: url(row), image: eventBanner(row.event, wild), status: status(row), lastDay: lastDay(row),
         // Wild, eggs and Max Battles as the source groups them; raids go to the Raids panel.
-        groups: [...dayGroups(row.event, reviewDay, shinies).filter(group => ["spawns", "eggs", "max-battles", "incense", "research"].includes(group.section))
+        groups: [...dayGroups(row.event, reviewDay, shinies, facts.backgroundScope).filter(group => ["spawns", "eggs", "max-battles", "incense", "research"].includes(group.section))
             .map(group => group.section === "research" ? { ...group, label: "Research" } : group)
             // Two lists under the same label on one day (e.g. Wild plus Dec 4–7 extras) read as one line.
             .reduce((all, group) => {
@@ -279,26 +287,29 @@ export function buildDailyReview(calendarEvents, { now = Date.now(), timeZone = 
               .flatMap(task => /possible rewards?:/i.test(clean(task?.reward)) ? clean(task.reward).replace(/^.*?possible rewards?:\s*/i, "").split(/\s*\/\s*/) : [])
               .map(clean).filter(Boolean).map(value => [value.toLocaleLowerCase(), value])).values()].slice(0, 16);
             if (dayGroups(row.event, reviewDay, shinies).some(group => group.section === "research")) return [];
-            return names.length ? [{ section: "research", title: "Field Research", label: "Research", note: "", list: names.map(value => pokemonRow(value, shinies, eventIcons(row.event))) }] : [];
+            const researchBg = Boolean(facts.backgroundScope?.sections?.has("research"));
+            return names.length ? [{ section: "research", title: "Field Research", label: "Research", note: "", list: names.map(value => withScope(pokemonRow(value, shinies, eventIcons(row.event)), researchBg)) }] : [];
           })()],
-        wild: wild.filter(Boolean).slice(0, 24).map(value => pokemonRow(value, shinies, eventIcons(row.event))),
+        wild: wild.filter(Boolean).slice(0, 24).map(value => withScope(pokemonRow(value, shinies, eventIcons(row.event)), facts.backgroundScope?.sections?.has("spawns"))),
         // Max Battle bosses up on the review day (a dated schedule wins over the whole-event list).
         max: (() => {
           const windows = Array.isArray(row.event.details?.maxBattleSchedule?.windows) ? row.event.details.maxBattleSchedule.windows : [];
           const names = windows.length ? windows.filter(window => eventWall(window.start, timeZone) < tomorrowStart && eventWall(window.end, timeZone) > todayStart)
             .flatMap(window => (window.bosses || []).map(boss => clean(boss?.name))) : facts.maxBattles;
-          return [...new Set(names.filter(Boolean))].slice(0, 16).map(value => pokemonRow(value, shinies, eventIcons(row.event)));
+          return [...new Set(names.filter(Boolean))].slice(0, 16).map(value => withScope(pokemonRow(value, shinies, eventIcons(row.event)), facts.backgroundScope?.sections?.has("max-battles")));
         })(),
         // Raid Hours, Max Battle Hours and similar windows that fall on the review day.
         hours: (Array.isArray(row.event.details?.bonusWindows) ? row.event.details.bonusWindows : [])
           .map(window => ({ label: clean(window.label), start: eventWall(window.start, timeZone), end: eventWall(window.end, timeZone) }))
           .filter(window => window.label && window.start >= todayStart && window.start < tomorrowStart && window.end > nowWall)
           .slice(0, 3).map(window => `${window.label} · ${timeText(window.start)}–${timeText(window.end)}${localMark(row)}`),
-        bonuses: facts.bonuses.slice(0, 6),
+        bonuses: facts.bonuses.map(footless).filter(Boolean).slice(0, 6),
         // Paid events say so up front (2026-12-02 review): price when published.
         ticket: facts.ticketPrice ? `Ticket: ${facts.ticketPrice}` : row.event.ticketRequired ? "Ticket required" : "",
         // Flagged for backgrounds but no Pokémon named: say so once instead of marking guesses.
-        backgroundNote: facts.specialBackground && !facts.backgrounds.length ? "Special backgrounds possible" : ""
+        backgroundNote: facts.backgroundScope?.sections?.has("raids") && !facts.backgroundScope.sections.has("spawns")
+          ? "Raids can have a special background (see Raids)"
+          : facts.specialBackground && !facts.backgrounds.length ? "Special backgrounds possible" : ""
       };
     });
 
@@ -312,12 +323,12 @@ export function buildDailyReview(calendarEvents, { now = Date.now(), timeZone = 
     const facts = eventFacts(row.event);
     const shinies = shinySet(facts);
     const icons = eventIcons(row.event);
-    const raidGroups = dayGroups(row.event, reviewDay, shinies).filter(group => group.section === "raids");
+    const raidGroups = dayGroups(row.event, reviewDay, shinies, facts.backgroundScope).filter(group => group.section === "raids");
     // Use the article's raid groups only when they cover this day; otherwise fall back to the event's raid list.
     const raidList = raidGroups.length
       ? raidGroups.flatMap(group => group.list.map(item => ({ name: item.name, shiny: item.shiny, background: item.background, tier: /^(\d)-star/.exec(group.label)?.[1] || (/mega/i.test(group.label) ? null : null), mega: /mega/i.test(group.label), shadowGroup: /shadow/i.test(group.label) })))
       : facts.raids;
-    for (const raid of raidList) {
+    for (let raid of raidList) {
       const stars = raid.tier || namedTier;
       const isShadow = shadow || raid.shadowGroup, isMega = mega || raid.mega;
       const tier = isShadow ? `Shadow ${stars ? `${stars}-star` : ""}`.trim() : isMega ? "Mega" : stars ? `${stars}-star` : "Raids";
@@ -325,13 +336,62 @@ export function buildDailyReview(calendarEvents, { now = Date.now(), timeZone = 
       if (isMega && !/^mega/i.test(label)) label = `Mega ${label}`;
       if (isShadow && !/^shadow/i.test(label)) label = `Shadow ${label}`;
       const bucket = tiers.get(tier) || new Map();
+      // A sentence about the event's raids ("Pokémon encountered from raids during the event may have a Special
+      // Background") marks every boss it covers (2026-12-09).
+      if (raidBackgroundFromScope(facts.backgroundScope, tier, label)) raid = { ...raid, background: true };
+      // The same boss can come from two events: keep one tile with the marks either source gives.
+      const prior = bucket.get(label.toLocaleLowerCase());
+      if (prior) {
+        prior.shiny = prior.shiny || Boolean(raid.shiny) || shinies.has(raid.name.toLocaleLowerCase());
+        prior.background = prior.background || Boolean(raid.background) || hasBackground(label, shinies) || hasBackground(raid.name, shinies);
+      }
       if (!bucket.has(label.toLocaleLowerCase())) bucket.set(label.toLocaleLowerCase(), { ...pokemonRow(label, shinies, new Map([[label.toLocaleLowerCase(), icons.get(label.toLocaleLowerCase()) || icons.get(clean(raid.name).toLocaleLowerCase())]])), shiny: Boolean(raid.shiny) || shinies.has(raid.name.toLocaleLowerCase()), background: Boolean(raid.background) || hasBackground(label, shinies) || hasBackground(raid.name, shinies) });
       tiers.set(tier, bucket);
     }
   }
+  // An event that says its raids can have a Special Background without listing the bosses ("Pokémon caught from
+  // five-star raids ... may have a Special Background") covers the matching tiers that other events list today.
+  for (const row of today) {
+    const facts = eventFacts(row.event), scope = facts.backgroundScope;
+    if (!scope?.sections?.has("raids") || facts.raids.length || dayGroups(row.event, reviewDay, new Set()).some(group => group.section === "raids")) continue;
+    for (const [tier, bucket] of tiers) for (const tile of bucket.values()) {
+      if (raidBackgroundFromScope({ ...scope, names: new Set() }, tier, tile.name)) tile.background = true;
+    }
+  }
+  // "The Special Background will only be available for the duration of the X Event" (2026-12-09):
+  // past X's end there is no mark, even where another listing (the 5-star raid page runs a day longer) still has
+  // one. The newest such statement that has started by the end of the review day wins for each boss.
+  const backgroundEnds = new Map();
+  const sameEvent = (eventName, said) => {
+    const a = clean(eventName).toLocaleLowerCase().replace(/\s+\d{4}$/, ""), b = clean(said).toLocaleLowerCase().replace(/^the\s+/, "").replace(/\s+\d{4}$/, "");
+    return Boolean(a && b) && (a === b || a.startsWith(b) || b.startsWith(a));
+  };
+  for (const row of rows.filter(row => row.start < tomorrowStart)) {
+    const facts = eventFacts(row.event), scope = facts.backgroundScope;
+    if (!scope?.until) continue;
+    const target = rows.find(other => sameEvent(other.event.name, scope.until)) || row;
+    const bosses = [...facts.raids.map(raid => raid.name),
+      ...(Array.isArray(row.event.details?.pokemonGroups) ? row.event.details.pokemonGroups : []).filter(group => group?.section === "raids").flatMap(group => (group.pokemon || []).map(item => item?.name)),
+      ...scope.names];
+    for (const boss of bosses.map(clean).filter(Boolean)) {
+      const key = baseName(boss), prior = backgroundEnds.get(key);
+      if (!prior || row.start > prior.from) backgroundEnds.set(key, { from: row.start, end: target.end });
+    }
+  }
+  for (const [tier, bucket] of tiers) {
+    const ends = new Set();
+    for (const tile of bucket.values()) {
+      const limit = backgroundEnds.get(baseName(tile.name));
+      if (!limit || !tile.background) continue;
+      if (limit.end <= todayStart) tile.background = false;
+      else if (limit.end < tomorrowStart) ends.add(limit.end);
+    }
+    // Last day of the background: say until when, once for the tier.
+    if (ends.size === 1) bucket.backgroundNote = `Backgrounds until ${timeText([...ends][0])}`;
+  }
   const tierOrder = ["5-star", "Mega", "Shadow 5-star", "Shadow 3-star", "Shadow 1-star", "Shadow", "3-star", "1-star", "Raids"];
   const rank = tier => { const index = tierOrder.indexOf(tier); return index < 0 ? 99 : index; };
-  const raids = [...tiers.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([tier, bosses]) => ({ tier, bosses: [...bosses.values()] }));
+  const raids = [...tiers.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([tier, bosses]) => ({ tier, bosses: [...bosses.values()], note: bosses.backgroundNote || "" }));
 
   // PvP changes: GO Battle League cups that start today (2026-10-30: PvP only on the day it changes).
   const pvp = today.filter(row => type(row) === "go-battle-league" && startsToday(row))
@@ -413,7 +473,7 @@ export function dailyReviewText(review) {
     if (raidsDone || !review.raids.length) return;
     raidsDone = true;
     lines.push("**Raids**");
-    for (const row of review.raids) lines.push(pokemonList(row.tier, row.bosses));
+    for (const row of review.raids) lines.push(`${pokemonList(row.tier, row.bosses)}${row.note ? ` · ${row.note} local` : ""}`);
     lines.push("");
   };
   const liveLines = rows => {
@@ -427,7 +487,10 @@ export function dailyReviewText(review) {
       }
       if (row.ticket) lines.push(row.ticket);
       if (row.bonuses.length) lines.push(`Bonuses: ${row.bonuses.join("; ")}`);
-      if (row.backgroundNote) lines.push(row.backgroundNote);
+      // The words once: skip the note when a list line of this event already says it.
+      const said = (row.groups || []).some(group => group.list?.length > 1 && group.list.every(item => item.background)) ||
+        (row.wild?.length > 1 && row.wild.every(item => item.background));
+      if (row.backgroundNote && !said) lines.push(row.backgroundNote);
       lines.push("");
     }
   };
@@ -593,7 +656,7 @@ export function dailyReviewHtml(review) {
   const rest = review.live.filter(row => row !== lead).map(row => `
     <article class="event"><div class="top">${row.image ? `<img class="thumb" src="${attr(row.image)}" alt="">` : "<span></span>"}<h3>${escapeHtml(row.name)}</h3>${whenPill(row.status)}</div>${details(row)}</article>`).join("");
   const raids = review.raids.map(row => pictured(row.bosses).length
-    ? mons(row.tier, row.bosses, true) : "").join("");
+    ? mons(row.tier, row.bosses, true, "", row.note) : "").join("");
   const rows = list => list.map(row => `
     <article class="row${row.image ? "" : " noimg"}">${row.image ? `<img class="thumb small" src="${attr(row.image)}" alt="">` : ""}
       <div><h3>${escapeHtml(row.name)}</h3>${whenPill(row.status || row.starts)}${row.highlight ? `<p>${escapeHtml(row.highlight)}</p>` : ""}</div></article>`).join("");

@@ -1,6 +1,8 @@
 // Plain-text event announcement for Discord (2026-10-29). One post per event, sectioned like a community
 // event-info channel, with no emoji or custom symbols: some servers strip or forbid them. Uses only Discord
 // markdown (**bold**, "- " lists) and the event data already on the calendar.
+import { eventBackgroundScope } from "./event-backgrounds.js";
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MAX_POST = 1900;
@@ -53,12 +55,16 @@ export function eventFacts(event) {
   const raidBosses = list(details.raidBosses).length ? details.raidBosses
     : list(parent.raidBosses).length ? parent.raidBosses.map(row => ({ ...row, tier: row.tier || raidTier }))
     : reviewed.raidBosses;
+  const backgroundScope = eventBackgroundScope(event);
   return {
     spawns: list(details.spawns).length ? details.spawns : reviewed.spawns,
     shinies: unique([...names(details.shinies), ...names(parent.shinies), ...names(reviewed.shinies)]),
     // Pokémon published as able to come with a special or location background (2026-12-02).
-    backgrounds: unique([event, details, parent, reviewed].flatMap(source => ["backgroundPokemon", "wildBackgroundPokemon", "raidBackgroundPokemon", "backgroundSpecies", "backgroundEligibleSpecies"]
-      .flatMap(key => names(source?.[key])))),
+    // Also any Pokémon the page marks with a background icon in any of its lists (2026-12-09).
+    backgrounds: unique([...[event, details, parent, reviewed].flatMap(source => ["backgroundPokemon", "wildBackgroundPokemon", "raidBackgroundPokemon", "backgroundSpecies", "backgroundEligibleSpecies"]
+      .flatMap(key => names(source?.[key]))), ...list(details.pokemonGroups).flatMap(group => list(group?.pokemon).filter(row => row?.background).map(row => clean(row.name)))]),
+    // Sections ("raids", "spawns", ...) whose Pokémon the page says may have a Special Background.
+    backgroundScope,
     specialBackground: event?.specialBackground === true || details.specialBackground === true || details.backgroundEligible === true,
     debuts: unique([...names(details.debutPokemon), ...names(parent.debutPokemon), ...names(reviewed.debutPokemon)]),
     raids: list(raidBosses).map(row => ({ name: clean(row?.name), tier: row?.tier || raidTier || null })).filter(row => row.name),
